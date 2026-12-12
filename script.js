@@ -1,39 +1,467 @@
-const menuButton = document.getElementById("menuButton");
-const nav = document.getElementById("nav");
-const modal = document.getElementById("modal");
-const watchButton = document.getElementById("watchButton");
-const closeModal = document.getElementById("closeModal");
+const STORAGE_KEY = "gooo-planner-itinerary-v1";
+const MAX_DAYS = 7;
 
-menuButton.addEventListener("click", () => {
-  const isOpen = nav.classList.toggle("open");
-  menuButton.setAttribute("aria-expanded", String(isOpen));
-});
+const tripForm = document.getElementById("tripForm");
+const destinationInput = document.getElementById("destination");
+const tripDateInput = document.getElementById("tripDate");
+const daysCountInput = document.getElementById("daysCount");
+const travelersInput = document.getElementById("travelers");
+const tripSummary = document.getElementById("tripSummary");
+const dayList = document.getElementById("dayList");
+const editModeButton = document.getElementById("editModeButton");
+const addDayButton = document.getElementById("addDayButton");
+const activityDialog = document.getElementById("activityDialog");
+const activityForm = document.getElementById("activityForm");
+const dialogTitle = document.getElementById("dialogTitle");
+const toast = document.getElementById("toast");
+const exportMenu = document.getElementById("exportMenu");
 
-nav.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", () => {
-    nav.classList.remove("open");
-    menuButton.setAttribute("aria-expanded", "false");
+let editing = false;
+let draggedActivity = null;
+let toastTimer;
+
+function createId() {
+  return globalThis.crypto?.randomUUID?.() ?? `item-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function todayAsISO() {
+  const date = new Date();
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 10);
+}
+
+function makeDefaultActivities() {
+  return [
+    { id: createId(), name: "Nhà thờ Đức Bà", area: "Quận 1, TP. Hồ Chí Minh", time: "08:30", duration: 1.5, notes: "" },
+    { id: createId(), name: "Bưu điện Thành phố", area: "Quận 1, TP. Hồ Chí Minh", time: "10:15", duration: 0.5, notes: "" },
+    { id: createId(), name: "Chợ Bến Thành", area: "Quận 1, TP. Hồ Chí Minh", time: "11:30", duration: 1.5, notes: "" },
+  ];
+}
+
+function makeDay(index, activities = []) {
+  const titles = ["Khám phá trung tâm", "Thư giãn và khám phá", "Ẩm thực địa phương", "Một ngày thong thả"];
+  return { id: createId(), title: titles[index % titles.length], activities };
+}
+
+function makeDefaultState() {
+  return {
+    destination: "TP. Hồ Chí Minh",
+    tripDate: todayAsISO(),
+    travelers: 2,
+    days: [makeDay(0, makeDefaultActivities()), makeDay(1)],
+  };
+}
+
+function notify(message) {
+  toast.textContent = message;
+  toast.classList.add("visible");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 3000);
+}
+
+function normalizeState(value) {
+  if (!value || typeof value !== "object" || !Array.isArray(value.days) || value.days.length === 0) {
+    throw new TypeError("Invalid saved itinerary");
+  }
+
+  const days = value.days.slice(0, MAX_DAYS).map((day, index) => {
+    if (!day || typeof day !== "object") throw new TypeError("Invalid saved day");
+    const activities = Array.isArray(day.activities) ? day.activities.map((activity) => {
+      if (!activity || typeof activity !== "object" || typeof activity.name !== "string") {
+        throw new TypeError("Invalid saved activity");
+      }
+      const duration = Number(activity.duration);
+      return {
+        id: typeof activity.id === "string" ? activity.id : createId(),
+        name: activity.name.slice(0, 100),
+        area: typeof activity.area === "string" ? activity.area.slice(0, 120) : "",
+        time: typeof activity.time === "string" ? activity.time : "",
+        duration: Number.isFinite(duration) && duration > 0 ? duration : 1,
+        notes: typeof activity.notes === "string" ? activity.notes.slice(0, 300) : "",
+      };
+    }) : [];
+
+    return {
+      id: typeof day.id === "string" ? day.id : createId(),
+      title: typeof day.title === "string" && day.title.trim() ? day.title.slice(0, 70) : makeDay(index).title,
+      activities,
+    };
   });
-});
 
-watchButton.addEventListener("click", () => {
-  modal.hidden = false;
-  closeModal.focus();
-});
+  return {
+    destination: typeof value.destination === "string" && value.destination.trim() ? value.destination.slice(0, 60) : "TP. Hồ Chí Minh",
+    tripDate: typeof value.tripDate === "string" ? value.tripDate : todayAsISO(),
+    travelers: Number.isInteger(Number(value.travelers)) ? Math.min(20, Math.max(1, Number(value.travelers))) : 2,
+    days,
+  };
+}
 
-closeModal.addEventListener("click", () => {
-  modal.hidden = true;
-  watchButton.focus();
-});
-
-modal.addEventListener("click", (event) => {
-  if (event.target === modal) {
-    modal.hidden = true;
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? normalizeState(JSON.parse(saved)) : makeDefaultState();
+  } catch (error) {
+    notify("Không đọc được lịch đã lưu; đã mở lịch mẫu mới.");
+    return makeDefaultState();
   }
+}
+
+let state = loadState();
+
+function saveAndRender(message = "Đã lưu lịch trình trên thiết bị này.") {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (error) {
+    render();
+    notify("Không thể lưu vào trình duyệt. Hãy kiểm tra dung lượng hoặc quyền lưu trữ.");
+    return;
+  }
+  render();
+  notify(message);
+}
+
+function formatDuration(hours) {
+  const minutes = Math.round(Number(hours) * 60);
+  const wholeHours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  if (wholeHours && remainingMinutes) return `${wholeHours} giờ ${remainingMinutes} phút`;
+  if (wholeHours) return `${wholeHours} giờ`;
+  return `${remainingMinutes} phút`;
+}
+
+function formatTripDate(value) {
+  if (!value) return "Chưa chọn ngày";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return "Chưa chọn ngày";
+  return new Intl.DateTimeFormat("vi-VN", { day: "numeric", month: "long", year: "numeric" }).format(date);
+}
+
+function makeButton(label, className, onClick, title = label) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = label;
+  button.setAttribute("aria-label", title);
+  button.title = title;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function renderActivity(day, activity, index) {
+  const card = document.createElement("article");
+  card.className = "activity-card";
+  card.draggable = editing;
+  card.dataset.activityId = activity.id;
+  card.dataset.dayId = day.id;
+
+  const time = document.createElement("div");
+  time.className = `activity-time${activity.time ? "" : " no-time"}`;
+  time.textContent = activity.time || "◷";
+  time.setAttribute("aria-label", activity.time ? `Bắt đầu lúc ${activity.time}` : "Chưa đặt giờ");
+
+  const copy = document.createElement("div");
+  copy.className = "activity-copy";
+  const name = document.createElement("h4");
+  name.textContent = activity.name;
+  copy.append(name);
+
+  const meta = document.createElement("div");
+  meta.className = "activity-meta";
+  if (activity.area) {
+    const area = document.createElement("span");
+    area.textContent = `⌖ ${activity.area}`;
+    meta.append(area);
+  }
+  const duration = document.createElement("span");
+  duration.textContent = `◷ ${formatDuration(activity.duration)}`;
+  meta.append(duration);
+  copy.append(meta);
+
+  if (activity.notes) {
+    const notes = document.createElement("p");
+    notes.className = "activity-notes";
+    notes.textContent = activity.notes;
+    copy.append(notes);
+  }
+
+  card.append(time, copy);
+  if (editing) {
+    const actions = document.createElement("div");
+    actions.className = "activity-actions";
+    actions.append(
+      makeButton("↑", "icon-button", () => moveActivity(day.id, activity.id, -1), "Di chuyển lên"),
+      makeButton("↓", "icon-button", () => moveActivity(day.id, activity.id, 1), "Di chuyển xuống"),
+      makeButton("✎", "icon-button", () => openActivityDialog(day.id, activity), "Sửa hoạt động"),
+      makeButton("×", "icon-button delete-button", () => removeActivity(day.id, activity.id), "Xóa hoạt động"),
+    );
+    card.append(actions);
+
+    card.addEventListener("dragstart", (event) => {
+      draggedActivity = { dayId: day.id, activityId: activity.id };
+      card.classList.add("is-dragging");
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", activity.id);
+    });
+    card.addEventListener("dragend", () => {
+      card.classList.remove("is-dragging");
+      draggedActivity = null;
+      document.querySelectorAll(".drag-target").forEach((item) => item.classList.remove("drag-target"));
+    });
+    card.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      card.classList.add("drag-target");
+      event.dataTransfer.dropEffect = "move";
+    });
+    card.addEventListener("dragleave", () => card.classList.remove("drag-target"));
+    card.addEventListener("drop", (event) => {
+      event.preventDefault();
+      card.classList.remove("drag-target");
+      if (draggedActivity) moveActivityToPosition(draggedActivity.dayId, draggedActivity.activityId, day.id, index);
+    });
+  }
+
+  return card;
+}
+
+function renderDay(day, index) {
+  const card = document.createElement("article");
+  card.className = "day-card";
+  card.dataset.dayId = day.id;
+
+  const heading = document.createElement("div");
+  heading.className = "day-heading";
+  const main = document.createElement("div");
+  main.className = "day-heading-main";
+  const icon = document.createElement("span");
+  icon.className = "day-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = index === 0 ? "☀" : "☾";
+  const title = document.createElement("h3");
+  const titleButton = makeButton(`Ngày ${index + 1} – ${day.title}`, "day-title-button", () => renameDay(day.id), `Đổi tên ngày ${index + 1}`);
+  title.append(titleButton);
+  main.append(icon, title);
+  heading.append(main);
+
+  if (editing) {
+    const actions = document.createElement("div");
+    actions.className = "day-actions";
+    if (state.days.length > 1) {
+      actions.append(makeButton("×", "icon-button day-action-button", () => removeDay(day.id), `Xóa ngày ${index + 1}`));
+    }
+    heading.append(actions);
+  }
+
+  const activities = document.createElement("div");
+  activities.className = "activity-list";
+  activities.setAttribute("aria-label", `Hoạt động ngày ${index + 1}`);
+  if (day.activities.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty-day";
+    empty.textContent = "Chưa có hoạt động. Thêm địa điểm để bắt đầu lên kế hoạch.";
+    activities.append(empty);
+  } else {
+    day.activities.forEach((activity, activityIndex) => activities.append(renderActivity(day, activity, activityIndex)));
+  }
+
+  const addButton = makeButton("＋ Thêm địa điểm / hoạt động", "add-stop-button", () => openActivityDialog(day.id));
+  card.append(heading, activities, addButton);
+  return card;
+}
+
+function render() {
+  destinationInput.value = state.destination;
+  tripDateInput.value = state.tripDate;
+  travelersInput.value = state.travelers;
+  daysCountInput.value = Math.min(state.days.length, MAX_DAYS);
+
+  const dayLabel = state.days.length === 1 ? "1 ngày" : `${state.days.length} ngày`;
+  tripSummary.textContent = `${state.destination} · ${dayLabel} · ${state.travelers} người · ${formatTripDate(state.tripDate)}`;
+  dayList.replaceChildren(...state.days.map(renderDay));
+
+  editModeButton.setAttribute("aria-pressed", String(editing));
+  editModeButton.innerHTML = editing ? "✓ <span>Hoàn tất</span>" : "✎ <span>Chỉnh sửa</span>";
+  addDayButton.disabled = state.days.length >= MAX_DAYS;
+  addDayButton.title = addDayButton.disabled ? `Lịch trình tối đa ${MAX_DAYS} ngày` : "Thêm ngày mới";
+}
+
+function openActivityDialog(dayId, activity = null) {
+  activityForm.reset();
+  document.getElementById("activityId").value = activity?.id ?? "";
+  document.getElementById("activityDayId").value = dayId;
+  document.getElementById("activityName").value = activity?.name ?? "";
+  document.getElementById("activityArea").value = activity?.area ?? "";
+  document.getElementById("activityTime").value = activity?.time ?? "";
+  document.getElementById("activityDuration").value = activity?.duration ?? 1;
+  document.getElementById("activityNotes").value = activity?.notes ?? "";
+  dialogTitle.textContent = activity ? "Chỉnh sửa hoạt động" : "Thêm địa điểm";
+  activityDialog.showModal();
+  document.getElementById("activityName").focus();
+}
+
+function moveActivity(dayId, activityId, direction) {
+  const day = state.days.find((item) => item.id === dayId);
+  const index = day?.activities.findIndex((item) => item.id === activityId) ?? -1;
+  const nextIndex = index + direction;
+  if (!day || index < 0 || nextIndex < 0 || nextIndex >= day.activities.length) return;
+  [day.activities[index], day.activities[nextIndex]] = [day.activities[nextIndex], day.activities[index]];
+  saveAndRender("Đã sắp xếp lại lịch trình.");
+}
+
+function moveActivityToPosition(sourceDayId, activityId, targetDayId, targetIndex) {
+  const sourceDay = state.days.find((item) => item.id === sourceDayId);
+  const targetDay = state.days.find((item) => item.id === targetDayId);
+  const sourceIndex = sourceDay?.activities.findIndex((item) => item.id === activityId) ?? -1;
+  if (!sourceDay || !targetDay || sourceIndex < 0) return;
+
+  const [activity] = sourceDay.activities.splice(sourceIndex, 1);
+  const insertionIndex = sourceDayId === targetDayId && sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
+  targetDay.activities.splice(Math.max(0, Math.min(insertionIndex, targetDay.activities.length)), 0, activity);
+  saveAndRender("Đã cập nhật thứ tự địa điểm.");
+}
+
+function removeActivity(dayId, activityId) {
+  const day = state.days.find((item) => item.id === dayId);
+  if (!day) return;
+  day.activities = day.activities.filter((item) => item.id !== activityId);
+  saveAndRender("Đã xóa hoạt động.");
+}
+
+function renameDay(dayId) {
+  const day = state.days.find((item) => item.id === dayId);
+  if (!day) return;
+  const title = window.prompt("Tên cho ngày này:", day.title);
+  if (title === null) return;
+  const trimmed = title.trim();
+  if (!trimmed) {
+    notify("Tên ngày không được để trống.");
+    return;
+  }
+  day.title = trimmed.slice(0, 70);
+  saveAndRender("Đã cập nhật tên ngày.");
+}
+
+function removeDay(dayId) {
+  if (state.days.length <= 1) return;
+  const day = state.days.find((item) => item.id === dayId);
+  if (!day || !window.confirm(`Xóa “${day.title}” cùng tất cả hoạt động trong ngày?`)) return;
+  state.days = state.days.filter((item) => item.id !== dayId);
+  daysCountInput.value = state.days.length;
+  saveAndRender("Đã xóa ngày khỏi lịch trình.");
+}
+
+function hasActivities() {
+  return state.days.some((day) => day.activities.length > 0);
+}
+
+tripForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (hasActivities() && !window.confirm("Tạo lịch trình mới sẽ thay lịch hiện tại. Bạn có muốn tiếp tục không?")) return;
+
+  const destination = destinationInput.value.trim();
+  const tripDate = tripDateInput.value;
+  const travelers = Number(travelersInput.value);
+  const numberOfDays = Number(daysCountInput.value);
+  if (!destination || !tripDate || !Number.isInteger(travelers) || travelers < 1 || travelers > 20) {
+    notify("Vui lòng kiểm tra điểm đến, ngày đi và số người.");
+    return;
+  }
+
+  const isHoChiMinh = /hcm|hồ chí minh/i.test(destination);
+  const days = Array.from({ length: numberOfDays }, (_, index) => makeDay(index, index === 0 && isHoChiMinh ? makeDefaultActivities() : []));
+  state = { destination, tripDate, travelers, days };
+  editing = false;
+  saveAndRender("Đã tạo lịch trình mới.");
 });
 
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !modal.hidden) {
-    modal.hidden = true;
-  }
+document.getElementById("editModeButton").addEventListener("click", () => {
+  editing = !editing;
+  render();
+  notify(editing ? "Chọn một hoạt động để sửa, xóa hoặc sắp xếp." : "Đã thoát chế độ chỉnh sửa.");
 });
+
+addDayButton.addEventListener("click", () => {
+  if (state.days.length >= MAX_DAYS) {
+    notify(`Lịch trình tối đa ${MAX_DAYS} ngày.`);
+    return;
+  }
+  state.days.push(makeDay(state.days.length));
+  editing = true;
+  daysCountInput.value = state.days.length;
+  saveAndRender("Đã thêm ngày mới.");
+});
+
+activityForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const formData = new FormData(activityForm);
+  const dayId = String(formData.get("activityDayId"));
+  const activityId = String(formData.get("activityId"));
+  const day = state.days.find((item) => item.id === dayId);
+  const name = String(formData.get("activityName") ?? "").trim();
+  const duration = Number(formData.get("activityDuration"));
+  if (!day || !name || !Number.isFinite(duration) || duration <= 0 || duration > 24) {
+    notify("Vui lòng nhập tên địa điểm và thời lượng hợp lệ.");
+    return;
+  }
+
+  const updatedActivity = {
+    id: activityId || createId(),
+    name: name.slice(0, 100),
+    area: String(formData.get("activityArea") ?? "").trim().slice(0, 120),
+    time: String(formData.get("activityTime") ?? ""),
+    duration,
+    notes: String(formData.get("activityNotes") ?? "").trim().slice(0, 300),
+  };
+
+  if (activityId) {
+    const index = day.activities.findIndex((item) => item.id === activityId);
+    if (index < 0) {
+      notify("Không tìm thấy hoạt động cần chỉnh sửa.");
+      return;
+    }
+    day.activities[index] = updatedActivity;
+  } else {
+    day.activities.push(updatedActivity);
+  }
+
+  activityDialog.close();
+  saveAndRender(activityId ? "Đã cập nhật hoạt động." : "Đã thêm địa điểm vào lịch trình.");
+});
+
+document.getElementById("closeDialog").addEventListener("click", () => activityDialog.close());
+document.getElementById("cancelDialog").addEventListener("click", () => activityDialog.close());
+
+activityDialog.addEventListener("click", (event) => {
+  const bounds = activityDialog.getBoundingClientRect();
+  const outside = event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom;
+  if (outside) activityDialog.close();
+});
+
+document.getElementById("exportPdf").addEventListener("click", () => {
+  exportMenu.open = false;
+  window.print();
+});
+
+document.getElementById("exportJson").addEventListener("click", () => {
+  const documentData = {
+    app: "Gooo Planner",
+    exportedAt: new Date().toISOString(),
+    itinerary: state,
+  };
+  const blob = new Blob([JSON.stringify(documentData, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `gooo-planner-${state.tripDate || todayAsISO()}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  exportMenu.open = false;
+  notify("Đã tải file lịch trình JSON.");
+});
+
+document.addEventListener("click", (event) => {
+  if (!exportMenu.contains(event.target)) exportMenu.open = false;
+});
+
+render();
