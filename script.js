@@ -1,5 +1,7 @@
-const STORAGE_KEY = "gooo-planner-itinerary-v1";
+const STORAGE_KEY = "gooo-planner-itinerary-v2";
+const LEGACY_STORAGE_KEY = "gooo-planner-itinerary-v1";
 const MAX_DAYS = 7;
+const MAX_STORAGE_CHARACTERS = 3_800_000;
 
 const tripForm = document.getElementById("tripForm");
 const destinationInput = document.getElementById("destination");
@@ -12,12 +14,16 @@ const editModeButton = document.getElementById("editModeButton");
 const addDayButton = document.getElementById("addDayButton");
 const activityDialog = document.getElementById("activityDialog");
 const activityForm = document.getElementById("activityForm");
+const activityImageInput = document.getElementById("activityImage");
+const photoPreview = document.getElementById("photoPreview");
+const photoPreviewImage = document.getElementById("photoPreviewImage");
 const dialogTitle = document.getElementById("dialogTitle");
 const toast = document.getElementById("toast");
 const exportMenu = document.getElementById("exportMenu");
 
 let editing = false;
 let draggedActivity = null;
+let selectedImage = "";
 let toastTimer;
 
 function createId() {
@@ -32,23 +38,25 @@ function todayAsISO() {
 
 function makeDefaultActivities() {
   return [
-    { id: createId(), name: "Nhà thờ Đức Bà", area: "Quận 1, TP. Hồ Chí Minh", time: "08:30", duration: 1.5, notes: "" },
-    { id: createId(), name: "Bưu điện Thành phố", area: "Quận 1, TP. Hồ Chí Minh", time: "10:15", duration: 0.5, notes: "" },
-    { id: createId(), name: "Chợ Bến Thành", area: "Quận 1, TP. Hồ Chí Minh", time: "11:30", duration: 1.5, notes: "" },
+    { id: createId(), name: "Chợ Bến Thành", area: "Quận 1, TP. Hồ Chí Minh", time: "08:00", duration: 1, notes: "", image: "assets/places/ben-thanh.svg" },
+    { id: createId(), name: "Dinh Độc Lập", area: "Quận 1, TP. Hồ Chí Minh", time: "09:30", duration: 1.5, notes: "", image: "assets/places/independence-palace.svg" },
+    { id: createId(), name: "Nhà hát Thành phố", area: "Quận 1, TP. Hồ Chí Minh", time: "15:00", duration: 1.5, notes: "", image: "assets/places/opera-house.svg" },
+    { id: createId(), name: "Nhà thờ Đức Bà", area: "Quận 1, TP. Hồ Chí Minh", time: "17:00", duration: 1, notes: "", image: "assets/places/notre-dame.svg" },
+    { id: createId(), name: "Phố đi bộ Nguyễn Huệ", area: "Quận 1, TP. Hồ Chí Minh", time: "19:00", duration: 2, notes: "", image: "assets/places/nguyen-hue.svg" },
   ];
 }
 
 function makeDay(index, activities = []) {
-  const titles = ["Khám phá trung tâm", "Thư giãn và khám phá", "Ẩm thực địa phương", "Một ngày thong thả"];
+  const titles = ["Một ngày ở trung tâm TP. HCM", "Thư giãn và khám phá", "Ẩm thực địa phương", "Một ngày thong thả"];
   return { id: createId(), title: titles[index % titles.length], activities };
 }
 
-function makeDefaultState() {
+function makeDefaultState(overrides = {}) {
   return {
-    destination: "TP. Hồ Chí Minh",
-    tripDate: todayAsISO(),
-    travelers: 2,
-    days: [makeDay(0, makeDefaultActivities()), makeDay(1)],
+    destination: overrides.destination ?? "TP. Hồ Chí Minh",
+    tripDate: overrides.tripDate ?? todayAsISO(),
+    travelers: overrides.travelers ?? 2,
+    days: [makeDay(0, makeDefaultActivities())],
   };
 }
 
@@ -78,6 +86,11 @@ function normalizeState(value) {
         time: typeof activity.time === "string" ? activity.time : "",
         duration: Number.isFinite(duration) && duration > 0 ? duration : 1,
         notes: typeof activity.notes === "string" ? activity.notes.slice(0, 300) : "",
+        image: typeof activity.image === "string"
+          && activity.image.length <= 1_100_000
+          && (/^assets\/places\/[a-z-]+\.svg$/.test(activity.image) || /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(activity.image))
+          ? activity.image
+          : "",
       };
     }) : [];
 
@@ -97,20 +110,87 @@ function normalizeState(value) {
 }
 
 function loadState() {
+  let saved;
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? normalizeState(JSON.parse(saved)) : makeDefaultState();
+    saved = localStorage.getItem(STORAGE_KEY);
   } catch (error) {
-    notify("Không đọc được lịch đã lưu; đã mở lịch mẫu mới.");
+    notify("Không thể đọc bộ nhớ trình duyệt; đã mở lịch mẫu mới.");
     return makeDefaultState();
   }
+
+  if (saved) {
+    try {
+      return normalizeState(JSON.parse(saved));
+    } catch (error) {
+      notify("Lịch đã lưu bị lỗi định dạng; đã mở lịch mẫu mới.");
+      return makeDefaultState();
+    }
+  }
+
+  let legacy;
+  try {
+    legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+  } catch (error) {
+    notify("Không thể đọc lịch cũ trên thiết bị.");
+    return makeDefaultState();
+  }
+  if (!legacy) return makeDefaultState();
+
+  let previousState;
+  try {
+    previousState = normalizeState(JSON.parse(legacy));
+  } catch (error) {
+    notify("Không thể chuyển đổi lịch cũ; dữ liệu gốc vẫn được giữ trên thiết bị.");
+    return makeDefaultState();
+  }
+
+  const starterActivities = [
+    { name: "Nhà thờ Đức Bà", time: "08:30", duration: 1.5 },
+    { name: "Bưu điện Thành phố", time: "10:15", duration: 0.5 },
+    { name: "Chợ Bến Thành", time: "11:30", duration: 1.5 },
+  ];
+  const isOldStarter = previousState.days.length === 2
+    && /hcm|hồ chí minh/i.test(previousState.destination)
+    && previousState.days[0].title === "Khám phá trung tâm"
+    && previousState.days[1].title === "Thư giãn và khám phá"
+    && previousState.days[0].activities.length === starterActivities.length
+    && previousState.days[0].activities.every((activity, index) => {
+      const starter = starterActivities[index];
+      return activity.name === starter.name
+        && activity.area === "Quận 1, TP. Hồ Chí Minh"
+        && activity.time === starter.time
+        && activity.duration === starter.duration
+        && activity.notes === ""
+        && activity.image === "";
+    })
+    && previousState.days[1].activities.length === 0;
+  const migratedState = isOldStarter
+    ? makeDefaultState({
+      destination: previousState.destination,
+      tripDate: previousState.tripDate,
+      travelers: previousState.travelers,
+    })
+    : previousState;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(migratedState));
+  } catch (error) {
+    notify("Đã mở lịch cũ nhưng chưa thể lưu bản cập nhật vào trình duyệt.");
+  }
+  return migratedState;
 }
 
 let state = loadState();
 
 function saveAndRender(message = "Đã lưu lịch trình trên thiết bị này.") {
+  const serializedState = JSON.stringify(state);
+  if (serializedState.length > MAX_STORAGE_CHARACTERS) {
+    render();
+    notify("Lịch và ảnh vượt quá dung lượng lưu. Hãy gỡ bớt ảnh hoặc chọn ảnh nhỏ hơn.");
+    return;
+  }
+
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORAGE_KEY, serializedState);
   } catch (error) {
     render();
     notify("Không thể lưu vào trình duyệt. Hãy kiểm tra dung lượng hoặc quyền lưu trữ.");
@@ -154,6 +234,25 @@ function renderActivity(day, activity, index) {
   card.dataset.activityId = activity.id;
   card.dataset.dayId = day.id;
 
+  const photo = document.createElement("div");
+  photo.className = "activity-photo";
+  if (activity.image) {
+    const image = document.createElement("img");
+    image.src = activity.image;
+    image.alt = `Ảnh địa điểm ${activity.name}`;
+    image.loading = "lazy";
+    image.onerror = () => {
+      photo.replaceChildren();
+      photo.classList.add("is-placeholder");
+      photo.textContent = "⌖";
+    };
+    photo.append(image);
+  } else {
+    photo.classList.add("is-placeholder");
+    photo.textContent = "⌖";
+    photo.setAttribute("aria-label", `Chưa có ảnh cho ${activity.name}`);
+  }
+
   const time = document.createElement("div");
   time.className = `activity-time${activity.time ? "" : " no-time"}`;
   time.textContent = activity.time || "◷";
@@ -184,7 +283,7 @@ function renderActivity(day, activity, index) {
     copy.append(notes);
   }
 
-  card.append(time, copy);
+  card.append(photo, time, copy);
   if (editing) {
     const actions = document.createElement("div");
     actions.className = "activity-actions";
@@ -286,6 +385,10 @@ function render() {
 
 function openActivityDialog(dayId, activity = null) {
   activityForm.reset();
+  activityImageInput.value = "";
+  selectedImage = activity?.image ?? "";
+  photoPreviewImage.src = selectedImage;
+  photoPreview.hidden = !selectedImage;
   document.getElementById("activityId").value = activity?.id ?? "";
   document.getElementById("activityDayId").value = dayId;
   document.getElementById("activityName").value = activity?.name ?? "";
@@ -296,6 +399,53 @@ function openActivityDialog(dayId, activity = null) {
   dialogTitle.textContent = activity ? "Chỉnh sửa hoạt động" : "Thêm địa điểm";
   activityDialog.showModal();
   document.getElementById("activityName").focus();
+}
+
+function compressPhoto(file) {
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    return Promise.reject(new Error("Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP."));
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    return Promise.reject(new Error("Ảnh gốc phải nhỏ hơn 12 MB."));
+  }
+
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const maxDimension = 1200;
+      const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(image.naturalWidth * scale);
+      canvas.height = Math.round(image.naturalHeight * scale);
+      const context = canvas.getContext("2d");
+      if (!context) {
+        reject(new Error("Trình duyệt không thể xử lý ảnh này."));
+        return;
+      }
+
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          reject(new Error("Không thể nén ảnh. Hãy thử chọn ảnh khác."));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Không thể đọc ảnh đã chọn."));
+        reader.readAsDataURL(blob);
+      }, "image/jpeg", 0.78);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Không thể mở ảnh đã chọn."));
+    };
+    image.src = objectUrl;
+  });
 }
 
 function moveActivity(dayId, activityId, direction) {
@@ -410,6 +560,7 @@ activityForm.addEventListener("submit", (event) => {
     time: String(formData.get("activityTime") ?? ""),
     duration,
     notes: String(formData.get("activityNotes") ?? "").trim().slice(0, 300),
+    image: selectedImage,
   };
 
   if (activityId) {
@@ -429,6 +580,26 @@ activityForm.addEventListener("submit", (event) => {
 
 document.getElementById("closeDialog").addEventListener("click", () => activityDialog.close());
 document.getElementById("cancelDialog").addEventListener("click", () => activityDialog.close());
+document.getElementById("removePhoto").addEventListener("click", () => {
+  selectedImage = "";
+  activityImageInput.value = "";
+  photoPreviewImage.removeAttribute("src");
+  photoPreview.hidden = true;
+});
+
+activityImageInput.addEventListener("change", async () => {
+  const file = activityImageInput.files?.[0];
+  if (!file) return;
+  try {
+    selectedImage = await compressPhoto(file);
+    photoPreviewImage.src = selectedImage;
+    photoPreview.hidden = false;
+    notify("Đã thêm ảnh. Ảnh sẽ được lưu cùng lịch trình trên thiết bị.");
+  } catch (error) {
+    activityImageInput.value = "";
+    notify(error instanceof Error ? error.message : "Không thể xử lý ảnh.");
+  }
+});
 
 activityDialog.addEventListener("click", (event) => {
   const bounds = activityDialog.getBoundingClientRect();

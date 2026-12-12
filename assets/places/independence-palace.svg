@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#65b4e8"/><stop offset="1" stop-color="#d8eff7"/></linearGradient>
+    <linearGradient id="building" x2="0" y2="1"><stop stop-color="#f1eee0"/><stop offset="1" stop-color="#c9d2c8"/></linearGradient>
+  </defs>
+  <rect width="720" height="480" fill="url(#sky)"/>
+  <path d="M0 305c115-32 192-18 280 0s175 7 260-13 122-6 180 5v183H0z" fill="#84aa7b"/>
+  <path d="M292 74h136v72H292z" fill="#ebe7d5"/>
+  <path d="M350 25v70" stroke="#556b7e" stroke-width="5"/>
+  <path d="M354 29h60l-20 17 20 17h-60z" fill="#d84c48"/>
+  <rect x="102" y="165" width="516" height="216" rx="4" fill="url(#building)"/>
+  <path d="M82 165h556v30H82z" fill="#b8c5bb"/>
+  <path d="M120 210h480M120 262h480M120 314h480" stroke="#a9b8b2" stroke-width="9"/>
+  <g fill="#5d7781">
+    <path d="M132 204h24v45h-24zM180 204h24v45h-24zM228 204h24v45h-24zM276 204h24v45h-24zM420 204h24v45h-24zM468 204h24v45h-24zM516 204h24v45h-24zM564 204h24v45h-24z"/>
+    <path d="M132 257h24v45h-24zM180 257h24v45h-24zM228 257h24v45h-24zM276 257h24v45h-24zM420 257h24v45h-24zM468 257h24v45h-24zM516 257h24v45h-24zM564 257h24v45h-24z"/>
+  </g>
+  <path d="M322 195h76v186h-76z" fill="#b5c7c0"/>
+  <path d="M344 230h32v151h-32z" fill="#50687b"/>
+  <path d="M0 389h720v91H0z" fill="#6c985e"/>
+  <ellipse cx="360" cy="397" rx="115" ry="15" fill="#d6e5dc"/>
+  <path d="M353 392l7-57 7 57z" fill="#fff" opacity=".8"/>
+  <path d="M0 450c115-18 203-12 310 0s220 18 410-4v34H0z" fill="#557c50"/>
+</svg>

@@ -77,8 +77,8 @@
           <span class="setting-label">Thời lượng</span>
           <span class="input-wrap"><span class="setting-icon" aria-hidden="true">◷</span>
             <select id="daysCount" name="daysCount" aria-label="Số ngày">
-              <option value="1">1 ngày</option>
-              <option value="2" selected>2 ngày 1 đêm</option>
+              <option value="1" selected>1 ngày</option>
+              <option value="2">2 ngày 1 đêm</option>
               <option value="3">3 ngày 2 đêm</option>
               <option value="4">4 ngày 3 đêm</option>
               <option value="5">5 ngày 4 đêm</option>
@@ -156,6 +156,19 @@
           <span>Thời lượng (giờ)</span>
           <input id="activityDuration" name="activityDuration" type="number" min="0.25" max="24" step="0.25" value="1" required>
         </label>
+      </div>
+      <div class="photo-field">
+        <span class="photo-field-label">Ảnh địa điểm <span>(tùy chọn)</span></span>
+        <label class="photo-picker">
+          <input id="activityImage" name="activityImage" type="file" accept="image/jpeg,image/png,image/webp">
+          <span class="photo-picker-icon" aria-hidden="true">▧</span>
+          <span>Chọn ảnh từ thiết bị</span>
+        </label>
+        <div class="photo-preview" id="photoPreview" hidden>
+          <img id="photoPreviewImage" alt="Xem trước ảnh địa điểm">
+          <button class="outline-button" id="removePhoto" type="button">Gỡ ảnh</button>
+        </div>
+        <p class="photo-help">Ảnh được nén và lưu riêng trên thiết bị này.</p>
       </div>
       <label class="dialog-field">
         <span>Ghi chú (không bắt buộc)</span>
