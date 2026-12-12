@@ -1,15 +1,19 @@
 const STORAGE_KEY = "gooo-planner-itinerary-v2";
 const LEGACY_STORAGE_KEY = "gooo-planner-itinerary-v1";
+const LOGO_STORAGE_KEY = "gooo-planner-logo-v1";
 const MAX_DAYS = 7;
 const MAX_STORAGE_CHARACTERS = 3_800_000;
+const MAX_LOGO_CHARACTERS = 1_100_000;
 
 const tripForm = document.getElementById("tripForm");
 const destinationInput = document.getElementById("destination");
 const tripDateInput = document.getElementById("tripDate");
 const daysCountInput = document.getElementById("daysCount");
-const travelersInput = document.getElementById("travelers");
 const tripSummary = document.getElementById("tripSummary");
 const dayList = document.getElementById("dayList");
+const brandMark = document.getElementById("brandMark");
+const logoInput = document.getElementById("logoInput");
+const importItineraryInput = document.getElementById("importItineraryInput");
 const editModeButton = document.getElementById("editModeButton");
 const addDayButton = document.getElementById("addDayButton");
 const activityDialog = document.getElementById("activityDialog");
@@ -55,7 +59,6 @@ function makeDefaultState(overrides = {}) {
   return {
     destination: overrides.destination ?? "TP. Hồ Chí Minh",
     tripDate: overrides.tripDate ?? todayAsISO(),
-    travelers: overrides.travelers ?? 2,
     days: [makeDay(0, makeDefaultActivities())],
   };
 }
@@ -104,7 +107,6 @@ function normalizeState(value) {
   return {
     destination: typeof value.destination === "string" && value.destination.trim() ? value.destination.slice(0, 60) : "TP. Hồ Chí Minh",
     tripDate: typeof value.tripDate === "string" ? value.tripDate : todayAsISO(),
-    travelers: Number.isInteger(Number(value.travelers)) ? Math.min(20, Math.max(1, Number(value.travelers))) : 2,
     days,
   };
 }
@@ -168,7 +170,6 @@ function loadState() {
     ? makeDefaultState({
       destination: previousState.destination,
       tripDate: previousState.tripDate,
-      travelers: previousState.travelers,
     })
     : previousState;
   try {
@@ -180,6 +181,31 @@ function loadState() {
 }
 
 let state = loadState();
+let savedLogo = loadSavedLogo();
+applyLogo(savedLogo);
+
+function loadSavedLogo() {
+  try {
+    const logo = localStorage.getItem(LOGO_STORAGE_KEY) ?? "";
+    if (logo.length <= MAX_LOGO_CHARACTERS && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(logo)) return logo;
+    if (logo) notify("Logo đã lưu không đúng định dạng và chưa được hiển thị.");
+  } catch (error) {
+    notify("Không thể đọc logo đã lưu trên thiết bị.");
+  }
+  return "";
+}
+
+function applyLogo(imageData) {
+  brandMark.replaceChildren();
+  if (!imageData) {
+    brandMark.textContent = "G";
+    return;
+  }
+  const image = document.createElement("img");
+  image.src = imageData;
+  image.alt = "";
+  brandMark.append(image);
+}
 
 function saveAndRender(message = "Đã lưu lịch trình trên thiết bị này.") {
   const serializedState = JSON.stringify(state);
@@ -370,11 +396,10 @@ function renderDay(day, index) {
 function render() {
   destinationInput.value = state.destination;
   tripDateInput.value = state.tripDate;
-  travelersInput.value = state.travelers;
   daysCountInput.value = Math.min(state.days.length, MAX_DAYS);
 
   const dayLabel = state.days.length === 1 ? "1 ngày" : `${state.days.length} ngày`;
-  tripSummary.textContent = `${state.destination} · ${dayLabel} · ${state.travelers} người · ${formatTripDate(state.tripDate)}`;
+  tripSummary.textContent = `${state.destination} · ${dayLabel} · ${formatTripDate(state.tripDate)}`;
   dayList.replaceChildren(...state.days.map(renderDay));
 
   editModeButton.setAttribute("aria-pressed", String(editing));
@@ -509,16 +534,15 @@ tripForm.addEventListener("submit", (event) => {
 
   const destination = destinationInput.value.trim();
   const tripDate = tripDateInput.value;
-  const travelers = Number(travelersInput.value);
   const numberOfDays = Number(daysCountInput.value);
-  if (!destination || !tripDate || !Number.isInteger(travelers) || travelers < 1 || travelers > 20) {
-    notify("Vui lòng kiểm tra điểm đến, ngày đi và số người.");
+  if (!destination || !tripDate) {
+    notify("Vui lòng kiểm tra điểm đến và ngày đi.");
     return;
   }
 
   const isHoChiMinh = /hcm|hồ chí minh/i.test(destination);
   const days = Array.from({ length: numberOfDays }, (_, index) => makeDay(index, index === 0 && isHoChiMinh ? makeDefaultActivities() : []));
-  state = { destination, tripDate, travelers, days };
+  state = { destination, tripDate, days };
   editing = false;
   saveAndRender("Đã tạo lịch trình mới.");
 });
@@ -598,6 +622,63 @@ activityImageInput.addEventListener("change", async () => {
   } catch (error) {
     activityImageInput.value = "";
     notify(error instanceof Error ? error.message : "Không thể xử lý ảnh.");
+  }
+});
+
+logoInput.addEventListener("change", async () => {
+  const file = logoInput.files?.[0];
+  if (!file) return;
+  try {
+    const image = await compressPhoto(file);
+    if (image.length > MAX_LOGO_CHARACTERS) throw new Error("Logo vẫn quá lớn sau khi nén. Hãy chọn ảnh khác.");
+    try {
+      localStorage.setItem(LOGO_STORAGE_KEY, image);
+    } catch (error) {
+      throw new Error("Không đủ dung lượng trên thiết bị để lưu logo.");
+    }
+    savedLogo = image;
+    applyLogo(savedLogo);
+    notify("Đã lưu logo trên thiết bị này.");
+  } catch (error) {
+    notify(error instanceof Error ? error.message : "Không thể lưu logo.");
+  } finally {
+    logoInput.value = "";
+  }
+});
+
+importItineraryInput.addEventListener("change", async () => {
+  const file = importItineraryInput.files?.[0];
+  if (!file) return;
+  try {
+    if (file.size > 8 * 1024 * 1024) throw new Error("Tệp lịch trình phải nhỏ hơn 8 MB.");
+    let importedFile;
+    try {
+      importedFile = JSON.parse(await file.text());
+    } catch (error) {
+      throw new Error("Tệp không phải JSON hợp lệ.");
+    }
+    let importedState;
+    try {
+      importedState = normalizeState(importedFile?.itinerary ?? importedFile);
+    } catch (error) {
+      throw new Error("Tệp không chứa lịch trình hợp lệ.");
+    }
+    const serializedState = JSON.stringify(importedState);
+    if (serializedState.length > MAX_STORAGE_CHARACTERS) throw new Error("Lịch trình vượt quá dung lượng lưu cho phép.");
+    if (hasActivities() && !window.confirm("Mở lịch trình này sẽ thay lịch đang dùng. Bạn có muốn tiếp tục không?")) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, serializedState);
+    } catch (error) {
+      throw new Error("Không thể lưu lịch trình này vào bộ nhớ thiết bị.");
+    }
+    state = importedState;
+    editing = false;
+    render();
+    notify("Đã mở lịch trình từ tệp.");
+  } catch (error) {
+    notify(error instanceof Error ? error.message : "Không thể mở tệp lịch trình.");
+  } finally {
+    importItineraryInput.value = "";
   }
 });
 
