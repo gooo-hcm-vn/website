@@ -215,7 +215,7 @@ h1 em { color: #47749b; font-style: normal; }
 .activity-card {
   min-width: 0;
   display: grid;
-  grid-template-columns: 92px 52px minmax(0, 1fr) auto;
+  grid-template-columns: 52px minmax(0, 1fr) 92px auto;
   align-items: center;
   gap: 13px;
   padding: 13px;
@@ -409,7 +409,7 @@ h1 em { color: #47749b; font-style: normal; }
   .day-heading h3 { font-size: 14px; }
   .day-heading-main { gap: 8px; }
   .activity-list { gap: 8px; }
-  .activity-card { grid-template-columns: 58px 38px minmax(0, 1fr) auto; gap: 7px; padding: 8px; border-radius: 13px; }
+  .activity-card { grid-template-columns: 38px minmax(0, 1fr) 58px auto; gap: 7px; padding: 8px; border-radius: 13px; }
   .activity-photo { width: 58px; height: 58px; border-radius: 10px; }
   .activity-time { width: 38px; min-height: 40px; border-radius: 11px; font-size: 10px; }
   .activity-copy h4 { margin-bottom: 4px; font-size: 13px; }

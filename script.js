@@ -283,7 +283,7 @@ function renderActivity(day, activity, index) {
     copy.append(notes);
   }
 
-  card.append(photo, time, copy);
+  card.append(time, copy, photo);
   if (editing) {
     const actions = document.createElement("div");
     actions.className = "activity-actions";
