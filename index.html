@@ -69,9 +69,9 @@
       min-width: 0;
       min-height: 44px;
       display: grid;
-      grid-template-columns: 88px minmax(0, 1fr) 44px;
+      grid-template-columns: 88px minmax(0, 1fr) 36px 36px 44px;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
       overflow: visible;
     }
@@ -102,7 +102,24 @@
     }
     .stop .time-input { text-align: center; letter-spacing: .2px; }
     .stop .place-input { grid-column: 2; }
-    .remove-stop { grid-column: 3; }
+    .move-stop {
+      width: 36px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #dde6ef;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #61748a;
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .move-stop:disabled { opacity: .38; cursor: default; }
+    .move-stop:not(:disabled):hover { border-color: #aebfd2; background: #edf4fb; color: #315779; }
+    .move-up { grid-column: 3; }
+    .move-down { grid-column: 4; }
+    .remove-stop { grid-column: 5; }
     .remove-stop {
       width: 44px;
       height: 44px;
@@ -177,9 +194,10 @@
       .trip-fields { gap: 7px; }
       .trip-card { padding: 11px; }
       .stops-card { padding: 10px; }
-      .stop { grid-template-columns: 84px minmax(0, 1fr) 44px; column-gap: 6px; }
+      .stop { grid-template-columns: 84px minmax(0, 1fr) 34px 34px 44px; column-gap: 4px; }
       .stop input { padding-inline: 8px; font-size: 14px; }
       .stop .place-input { font-size: 14px; }
+      .move-stop { width: 34px; }
       .remove-stop { width: 44px; }
       .bottom-actions { gap: 6px; }
       .export-button { padding-inline: 12px; }
@@ -343,6 +361,20 @@
         toastTimer = setTimeout(() => toast.classList.remove("visible"), 2200);
       }
 
+      function formatTimeInput(value) {
+        const digits = value.replace(/\D/g, "").slice(0, 4);
+        if (digits.length <= 2) return digits;
+        return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+      }
+
+      function normalizeTimeInput(value) {
+        const match = /^(\d{2}):(\d{2})$/.exec(value);
+        if (!match) return "";
+        const hours = Number(match[1]);
+        const minutes = Number(match[2]);
+        return hours <= 23 && minutes <= 59 ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}` : "";
+      }
+
       function save() {
         state.destination = destinationInput.value.slice(0, 60);
         state.date = displayToISO(dateInput.value) || state.date || todayISO();
@@ -353,6 +385,15 @@
           notify("Không thể lưu trên thiết bị này.");
           return;
         }
+      }
+
+      function moveStop(index, direction) {
+        const nextIndex = index + direction;
+        if (nextIndex < 0 || nextIndex >= state.stops.length) return;
+        [state.stops[index], state.stops[nextIndex]] = [state.stops[nextIndex], state.stops[index]];
+        save();
+        render();
+        notify(direction < 0 ? "Đã đưa địa điểm lên trước." : "Đã đưa địa điểm xuống sau.");
       }
 
       function render() {
@@ -371,7 +412,17 @@
           time.className = "time-input";
           time.value = stop.time;
           time.setAttribute("aria-label", `Giờ điểm dừng ${index + 1}`);
-          time.addEventListener("input", () => { state.stops[index].time = time.value; save(); });
+          time.addEventListener("input", () => {
+            time.value = formatTimeInput(time.value);
+            state.stops[index].time = normalizeTimeInput(time.value);
+            save();
+          });
+          time.addEventListener("blur", () => {
+            const normalized = normalizeTimeInput(time.value);
+            time.value = normalized;
+            state.stops[index].time = normalized;
+            save();
+          });
 
           const place = document.createElement("input");
           place.type = "text";
@@ -381,6 +432,22 @@
           place.placeholder = "Tên địa điểm";
           place.setAttribute("aria-label", `Địa điểm ${index + 1}`);
           place.addEventListener("input", () => { state.stops[index].place = place.value; save(); });
+
+          const moveUp = document.createElement("button");
+          moveUp.type = "button";
+          moveUp.className = "move-stop move-up";
+          moveUp.textContent = "↑";
+          moveUp.setAttribute("aria-label", `Đưa ${stop.place || `địa điểm ${index + 1}`} lên trước`);
+          moveUp.disabled = index === 0;
+          moveUp.addEventListener("click", () => moveStop(index, -1));
+
+          const moveDown = document.createElement("button");
+          moveDown.type = "button";
+          moveDown.className = "move-stop move-down";
+          moveDown.textContent = "↓";
+          moveDown.setAttribute("aria-label", `Đưa ${stop.place || `địa điểm ${index + 1}`} xuống sau`);
+          moveDown.disabled = index === state.stops.length - 1;
+          moveDown.addEventListener("click", () => moveStop(index, 1));
 
           const remove = document.createElement("button");
           remove.type = "button";
@@ -392,7 +459,7 @@
             save();
             render();
           });
-          row.append(time, place, remove);
+          row.append(time, place, moveUp, moveDown, remove);
           stopList.append(row);
         });
         stopCount.textContent = `${state.stops.length} điểm`;
