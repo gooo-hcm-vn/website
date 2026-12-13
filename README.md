@@ -8,7 +8,7 @@ Công cụ lịch trình du lịch độc lập trong một tệp HTML. Mở `in
    Ngày đi dùng định dạng `dd/mm/yyyy` trong ô textbox nhỏ gọn.
 2. Sửa giờ và tên các điểm dừng mẫu; có thể thêm tối đa sáu điểm.
 3. Nhập ghi chú ở cuối trang.
-4. Chọn **Tải ảnh lịch trình** để xuất PNG và chia sẻ.
+4. Chọn **Tải ảnh lịch trình** để xuất PNG gồm điểm đến, ngày đi, các địa điểm và ghi chú cá nhân; ảnh không có tên thương hiệu hay tiêu đề mẫu.
 
 Lịch tự lưu trên trình duyệt của thiết bị hiện tại để tái sử dụng tuần sau. Không có tài khoản, tải logo, nhập/xuất JSON hay đồng bộ đám mây.
 

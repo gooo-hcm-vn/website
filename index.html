@@ -33,7 +33,7 @@
     button { color: inherit; }
     .app { width: min(100% - 32px, 600px); margin: 0 auto; padding: 18px 0 20px; }
     .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 12px; }
-    .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: -.3px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: -.3px; text-decoration: none; }
     .brand-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--blue); color: white; font-size: 18px; }
     .local-note { display: none; }
     .intro { margin-bottom: 12px; }
@@ -420,17 +420,34 @@
 
         const width = 1080;
         const rowHeight = 112;
-        const top = 390;
-        const extraNoteHeight = state.notes.trim() ? 150 : 0;
-        const height = top + entries.length * rowHeight + 130 + extraNoteHeight;
+        const top = 245;
         const canvas = document.createElement("canvas");
         canvas.width = width;
-        canvas.height = height;
         const context = canvas.getContext("2d");
         if (!context) {
           notify("Trình duyệt không thể tạo ảnh.");
           return;
         }
+
+        const notes = state.notes.trim();
+        context.font = "500 25px system-ui, sans-serif";
+        const noteLines = [];
+        if (notes) {
+          let line = "";
+          for (const word of notes.split(/\s+/)) {
+            const candidate = line ? `${line} ${word}` : word;
+            if (line && context.measureText(candidate).width > 870) {
+              noteLines.push(line);
+              line = word;
+            } else {
+              line = candidate;
+            }
+          }
+          if (line) noteLines.push(line);
+        }
+        const notesHeight = noteLines.length ? 58 + noteLines.length * 34 : 0;
+        const height = top + entries.length * rowHeight + notesHeight + 106;
+        canvas.height = height;
 
         const background = context.createLinearGradient(0, 0, width, height);
         background.addColorStop(0, "#f5f9ff");
@@ -442,16 +459,12 @@
         context.fillStyle = "#ffffff";
         context.fill();
 
-        context.fillStyle = "#1c4770";
-        context.font = "700 27px system-ui, sans-serif";
-        context.fillText("GOOO HCM  /  LỊCH TRÌNH CỦA TÔI", 104, 120);
         context.fillStyle = "#1c2d45";
         context.font = "800 54px system-ui, sans-serif";
-        context.fillText("Một ngày đáng nhớ", 104, 207);
+        context.fillText(destinationInput.value.trim(), 104, 135, 870);
         context.fillStyle = "#52657e";
         context.font = "500 28px system-ui, sans-serif";
-        context.fillText(destinationInput.value.trim(), 104, 265);
-        context.fillText(formattedDate(dateInput.value || isoToDisplay(todayISO())), 104, 313);
+        context.fillText(formattedDate(dateInput.value || isoToDisplay(todayISO())), 104, 190, 870);
 
         entries.forEach((stop, index) => {
           const y = top + index * rowHeight;
@@ -470,20 +483,16 @@
           context.fillText(name.length > 39 ? `${name.slice(0, 38)}…` : name, 285, y + 54);
         });
 
-        if (state.notes.trim()) {
+        if (noteLines.length) {
           const noteY = top + entries.length * rowHeight + 8;
           context.fillStyle = "#52657e";
           context.font = "650 23px system-ui, sans-serif";
           context.fillText("GHI CHÚ", 104, noteY);
           context.fillStyle = "#1c2d45";
           context.font = "500 25px system-ui, sans-serif";
-          const note = state.notes.trim();
-          context.fillText(note.length > 66 ? `${note.slice(0, 65)}…` : note, 104, noteY + 38);
+          noteLines.forEach((line, index) => context.fillText(line, 104, noteY + 38 + index * 34));
         }
 
-        context.fillStyle = "#64748b";
-        context.font = "500 21px system-ui, sans-serif";
-        context.fillText("Được tạo bằng Gooo HCM Planner", 104, height - 119);
         canvas.toBlob((blob) => {
           if (!blob) {
             notify("Không thể xuất ảnh. Hãy thử lại.");
