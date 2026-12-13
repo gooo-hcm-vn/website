@@ -431,7 +431,7 @@
 
         const width = 1080;
         const rowHeight = 112;
-        const top = 245;
+        const top = 300;
         const canvas = document.createElement("canvas");
         canvas.width = width;
         const context = canvas.getContext("2d");
@@ -470,12 +470,15 @@
         context.fillStyle = "#ffffff";
         context.fill();
 
+        context.fillStyle = "#1c4770";
+        context.font = "800 42px system-ui, sans-serif";
+        context.fillText("Lịch Trình Du Lịch", 104, 115, 870);
         context.fillStyle = "#1c2d45";
         context.font = "800 54px system-ui, sans-serif";
-        context.fillText(destinationInput.value.trim(), 104, 135, 870);
+        context.fillText(destinationInput.value.trim(), 104, 190, 870);
         context.fillStyle = "#52657e";
         context.font = "500 28px system-ui, sans-serif";
-        context.fillText(formattedDate(dateInput.value || isoToDisplay(todayISO())), 104, 190, 870);
+        context.fillText(formattedDate(dateInput.value || isoToDisplay(todayISO())), 104, 245, 870);
 
         entries.forEach((stop, index) => {
           const y = top + index * rowHeight;
