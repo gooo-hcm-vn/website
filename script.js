@@ -256,6 +256,7 @@ function makeButton(label, className, onClick, title = label) {
 function renderActivity(day, activity, index) {
   const card = document.createElement("article");
   card.className = "activity-card";
+  card.classList.toggle("is-editing", editing);
   card.draggable = editing;
   card.dataset.activityId = activity.id;
   card.dataset.dayId = day.id;
@@ -385,6 +386,11 @@ function renderDay(day, index) {
     empty.textContent = "Chưa có hoạt động. Thêm địa điểm để bắt đầu lên kế hoạch.";
     activities.append(empty);
   } else {
+    const columnHeadings = document.createElement("div");
+    columnHeadings.className = "activity-column-headings";
+    columnHeadings.setAttribute("aria-hidden", "true");
+    columnHeadings.innerHTML = "<span>Thời gian</span><span>Địa điểm</span><span>Hình ảnh</span>";
+    activities.append(columnHeadings);
     day.activities.forEach((activity, activityIndex) => activities.append(renderActivity(day, activity, activityIndex)));
   }
 
