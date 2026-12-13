@@ -68,23 +68,25 @@
       min-width: 0;
       min-height: 44px;
       display: grid;
-      grid-template-columns: 84px minmax(0, 1fr) 38px;
+      grid-template-columns: 92px minmax(0, 1fr) 38px;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
     }
     .stop input {
       width: 100%;
       min-width: 0;
       height: 42px;
-      padding: 0 9px;
+      padding: 0 10px;
       border: 1px solid var(--line);
       border-radius: 10px;
       outline: 0;
       background: #fff;
       color: var(--ink);
       font-size: 13px;
+      position: relative;
+      z-index: 1;
     }
-    .stop input[type="time"] { padding-inline: 7px; color: #315779; font-size: 12px; font-weight: 750; }
+    .stop input[type="time"] { min-width: 92px; padding-inline: 8px; color: #315779; font-size: 12px; font-weight: 750; }
     .remove-stop {
       width: 38px;
       height: 38px;
@@ -158,9 +160,9 @@
       .trip-fields { gap: 7px; }
       .trip-card { padding: 11px; }
       .stops-card { padding: 10px; }
-      .stop { grid-template-columns: 76px minmax(0, 1fr) 36px; gap: 5px; }
-      .stop input { padding-inline: 7px; font-size: 12px; }
-      .stop input[type="time"] { font-size: 11px; }
+      .stop { grid-template-columns: 84px minmax(0, 1fr) 36px; gap: 6px; }
+      .stop input { padding-inline: 8px; font-size: 12px; }
+      .stop input[type="time"] { min-width: 84px; font-size: 11px; }
       .remove-stop { width: 36px; }
       .bottom-actions { gap: 6px; }
       .export-button { padding-inline: 12px; }
@@ -216,7 +218,7 @@
         </div>
         <div class="field">
           <label for="tripDate">Ngày đi</label>
-          <input id="tripDate" name="tripDate" type="date" required>
+          <input id="tripDate" name="tripDate" type="text" maxlength="10" inputmode="numeric" placeholder="dd/mm/yyyy" required>
         </div>
       </div>
     </form>
@@ -277,6 +279,20 @@
         return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       }
 
+      function isoToDisplay(isoDate) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+        return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+      }
+
+      function displayToISO(displayDate) {
+        const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(displayDate.trim());
+        if (!match) return "";
+        const [, day, month, year] = match;
+        const iso = `${year}-${month}-${day}`;
+        const date = new Date(`${iso}T00:00:00`);
+        return !Number.isNaN(date.getTime()) && date.getFullYear() === Number(year) && date.getMonth() + 1 === Number(month) && date.getDate() === Number(day) ? iso : "";
+      }
+
       function safeState(value) {
         if (!value || typeof value !== "object" || !Array.isArray(value.stops)) throw new Error("invalid");
         return {
@@ -308,7 +324,7 @@
 
       function save() {
         state.destination = destinationInput.value.slice(0, 60);
-        state.date = dateInput.value || todayISO();
+        state.date = displayToISO(dateInput.value) || state.date || todayISO();
         state.notes = notesInput.value.slice(0, 300);
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -320,7 +336,7 @@
 
       function render() {
         destinationInput.value = state.destination;
-        dateInput.value = state.date;
+        dateInput.value = isoToDisplay(state.date) || "";
         notesInput.value = state.notes;
         stopList.replaceChildren();
         state.stops.forEach((stop, index) => {
@@ -359,7 +375,14 @@
       }
 
       function formattedDate(isoDate) {
-        const [year, month, day] = isoDate.split("-").map(Number);
+        let year;
+        let month;
+        let day;
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(isoDate)) {
+          [day, month, year] = isoDate.split("/").map(Number);
+        } else {
+          [year, month, day] = isoDate.split("-").map(Number);
+        }
         return new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(year, month - 1, day));
       }
 
@@ -413,7 +436,7 @@
         context.fillStyle = "#52657e";
         context.font = "500 28px system-ui, sans-serif";
         context.fillText(destinationInput.value.trim(), 104, 265);
-        context.fillText(formattedDate(dateInput.value || todayISO()), 104, 313);
+        context.fillText(formattedDate(dateInput.value || isoToDisplay(todayISO())), 104, 313);
 
         entries.forEach((stop, index) => {
           const y = top + index * rowHeight;
@@ -454,7 +477,7 @@
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a");
           link.href = url;
-          link.download = `lich-trinh-${(dateInput.value || todayISO())}.png`;
+          link.download = `lich-trinh-${(state.date || todayISO())}.png`;
           link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1500);
           notify("Đã tải ảnh lịch trình.");

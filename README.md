@@ -5,6 +5,7 @@ Công cụ lịch trình du lịch độc lập trong một tệp HTML. Mở `in
 ## Sử dụng
 
 1. Nhập điểm đến và ngày đi.
+   Ngày đi dùng định dạng `dd/mm/yyyy` trong ô textbox nhỏ gọn.
 2. Sửa giờ và tên các điểm dừng mẫu; có thể thêm tối đa sáu điểm.
 3. Nhập ghi chú ở cuối trang.
 4. Chọn **Tải ảnh lịch trình** để xuất PNG và chia sẻ.
