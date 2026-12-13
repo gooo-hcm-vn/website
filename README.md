@@ -10,7 +10,7 @@ Công cụ lịch trình du lịch độc lập trong một tệp HTML. Mở `in
 3. Nhập ghi chú ở cuối trang.
 4. Chọn **Tải ảnh lịch trình** để xuất PNG gồm điểm đến, ngày đi, các địa điểm và ghi chú cá nhân; ảnh không có tên thương hiệu hay tiêu đề mẫu.
 
-Lịch tự lưu trên trình duyệt của thiết bị hiện tại để tái sử dụng tuần sau. Không có tài khoản, tải logo, nhập/xuất JSON hay đồng bộ đám mây.
+Phiên bản thứ hai rút gọn kích thước nút, nhãn và khoảng cách để toàn bộ công cụ vừa một màn hình trên điện thoại. Lịch tự lưu trên trình duyệt của thiết bị hiện tại để tái sử dụng tuần sau. Không có tài khoản, tải logo, nhập/xuất JSON hay đồng bộ đám mây.
 
 ## Triển khai GitHub Pages
 

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3f6fb">
   <meta name="description" content="Tạo và xuất ảnh lịch trình du lịch ngay trên trình duyệt.">
+  <title>Tạo hành trình theo cách riêng của bạn | Gooo HCM</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%231c4770%22/><text x=%2232%22 y=%2246%22 text-anchor=%22middle%22 font-size=%2242%22 fill=%22white%22 font-family=%22Arial%22>G</text></svg>">
   <style>
     :root {
@@ -16,9 +17,9 @@
       text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
       --ink: #1c2d45;
-      --muted: #64748b;
+      --muted: #5d6f85;
       --blue: #1c4770;
-      --line: #d7e0eb;
+      --line: #cbd8e6;
       --card: #fff;
     }
 
@@ -31,23 +32,23 @@
     }
     button, input { font: inherit; }
     button { color: inherit; }
-    .app { width: min(100% - 32px, 600px); margin: 0 auto; padding: 18px 0 20px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 12px; }
-    .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: -.3px; text-decoration: none; }
-    .brand-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--blue); color: white; font-size: 18px; }
+    .app { width: min(100% - 24px, 560px); margin: 0 auto; padding: 14px 0 18px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 8px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: 16px; font-weight: 850; letter-spacing: -.35px; text-decoration: none; }
+    .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: var(--blue); color: white; font-size: 20px; }
     .local-note { display: none; }
-    .intro { margin-bottom: 12px; }
+    .intro { margin-bottom: 10px; }
     .eyebrow { margin: 0 0 3px; color: #496988; font-size: 10px; font-weight: 800; letter-spacing: 1.15px; text-transform: uppercase; }
-    h1 { margin: 0; font-size: clamp(23px, 6vw, 29px); line-height: 1.15; letter-spacing: -.8px; }
-    .instructions { margin: 6px 0 0; color: #52657e; font-size: 12px; line-height: 1.4; }
+    h1 { margin: 0; font-size: clamp(27px, 7vw, 32px); line-height: 1.08; letter-spacing: -1.15px; font-weight: 850; }
+    .instructions { margin: 7px 0 0; color: #52657e; font-size: 12px; line-height: 1.45; }
     .card { border: 1px solid #e1e8f0; border-radius: 17px; background: rgba(255,255,255,.96); box-shadow: 0 10px 28px rgba(31, 57, 87, .07); }
-    .trip-card { padding: 13px; margin-bottom: 10px; }
-    .trip-fields { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .trip-card { padding: 12px; margin-bottom: 8px; }
+    .trip-fields { display: grid; grid-template-columns: 1fr; gap: 7px; }
     .field { min-width: 0; }
-    .field label { display: block; margin: 0 0 5px 2px; color: #4a5d75; font-size: 11px; font-weight: 750; }
+    .field label { display: block; margin: 0 0 4px 2px; color: #40566f; font-size: 12px; font-weight: 800; }
     .field input {
       width: 100%;
-      height: 43px;
+      height: 46px;
       min-width: 0;
       padding: 0 11px;
       border: 1px solid var(--line);
@@ -55,20 +56,20 @@
       outline: 0;
       background: #fff;
       color: var(--ink);
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 650;
     }
     .field input:focus, .stop input:focus { border-color: #6d98bd; box-shadow: 0 0 0 3px rgba(55, 111, 158, .13); }
     .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 1px 7px; }
-    h2 { margin: 0; font-size: 15px; letter-spacing: -.2px; }
-    .stop-count { color: var(--muted); font-size: 11px; font-weight: 650; }
-    .stops-card { padding: 12px; }
+    h2 { margin: 0; font-size: 18px; letter-spacing: -.35px; }
+    .stop-count { min-width: 58px; height: 26px; display: inline-grid; place-items: center; border-radius: 999px; background: #edf3f8; color: #52657e; font-size: 12px; font-weight: 800; }
+    .stops-card { padding: 10px; }
     .stop-list { display: grid; gap: 6px; }
     .stop {
       min-width: 0;
       min-height: 44px;
       display: grid;
-      grid-template-columns: minmax(84px, 92px) minmax(0, 1fr) 38px;
+      grid-template-columns: 88px minmax(0, 1fr) 44px;
       align-items: center;
       gap: 8px;
       width: 100%;
@@ -77,55 +78,56 @@
     .stop input {
       width: 100%;
       min-width: 0;
-      height: 42px;
+      height: 44px;
       padding: 0 10px;
       border: 1px solid var(--line);
       border-radius: 10px;
       outline: 0;
       background: #fff;
       color: var(--ink);
-      font-size: 13px;
+      font-size: 14px;
       position: relative;
       z-index: 1;
     }
-    .stop input[type="time"] {
+    .stop .time-input {
       width: 100%;
       min-width: 0;
-      max-width: 92px;
+      max-width: 88px;
       appearance: textfield;
       -webkit-appearance: none;
       padding-inline: 8px;
       color: #315779;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 750;
     }
-    .stop input[type="time"]::-webkit-date-and-time-value { text-align: left; }
-    .stop input[type="text"] { grid-column: 2; }
+    .stop .time-input { text-align: center; letter-spacing: .2px; }
+    .stop .place-input { grid-column: 2; }
     .remove-stop { grid-column: 3; }
     .remove-stop {
-      width: 38px;
-      height: 38px;
+      width: 44px;
+      height: 44px;
       display: grid;
       place-items: center;
       border: 0;
-      border-radius: 10px;
-      background: transparent;
-      color: #718198;
-      font-size: 20px;
+      border: 1px solid #dde6ef;
+      border-radius: 11px;
+      background: #f8fafc;
+      color: #61748a;
+      font-size: 21px;
       cursor: pointer;
     }
-    .remove-stop:hover { background: #fff0ef; color: #a63e3e; }
+    .remove-stop:hover { border-color: #efc4c4; background: #fff0ef; color: #a63e3e; }
     .stop-list:empty::after { content: "Chưa có điểm dừng — hãy thêm địa điểm bên dưới."; padding: 12px 4px; color: var(--muted); font-size: 12px; text-align: center; }
     .add-stop {
       width: 100%;
-      min-height: 40px;
-      margin-top: 7px;
-      border: 1px dashed #aebfd2;
+      min-height: 44px;
+      margin-top: 8px;
+      border: 1px solid #b9cce0;
       border-radius: 10px;
-      background: #f9fbfe;
+      background: #eef5fb;
       color: #365f85;
-      font-size: 12px;
-      font-weight: 750;
+      font-size: 13px;
+      font-weight: 800;
       cursor: pointer;
     }
     .add-stop:hover { border-color: #6f96ba; background: #f0f6fc; }
@@ -133,7 +135,7 @@
     .save-note { display: none; }
     .export-button {
       width: 100%;
-      min-height: 46px;
+      min-height: 52px;
       padding: 0 16px;
       display: inline-flex;
       align-items: center;
@@ -144,20 +146,20 @@
       background: linear-gradient(110deg, #2d638f, #1c4770);
       color: white;
       box-shadow: 0 6px 14px rgba(28, 71, 112, .18);
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       cursor: pointer;
     }
     .export-button:hover { background: #173c60; }
-    .download-icon { width: 19px; height: 19px; display: block; flex: 0 0 19px; }
+    .download-icon { width: 21px; height: 21px; display: block; flex: 0 0 21px; }
     button:focus-visible { outline: 3px solid #8db4d5; outline-offset: 2px; }
     .toast { position: fixed; z-index: 3; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100% - 28px); padding: 10px 14px; border-radius: 999px; background: #203d5d; color: white; font-size: 12px; opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity .18s, transform .18s; }
     .toast.visible { opacity: 1; transform: translate(-50%, 0); }
     .notes-field { margin-top: 8px; }
-    .notes-field label { display: block; margin: 0 0 5px 2px; color: #4a5d75; font-size: 11px; font-weight: 750; }
+    .notes-field label { display: block; margin: 0 0 4px 2px; color: #40566f; font-size: 12px; font-weight: 800; }
     .notes-field textarea {
       width: 100%;
-      height: 48px;
+      height: 52px;
       resize: none;
       padding: 8px 11px;
       border: 1px solid var(--line);
@@ -165,7 +167,7 @@
       outline: 0;
       background: #fff;
       color: var(--ink);
-      font-size: 13px;
+      font-size: 15px;
       line-height: 1.35;
     }
     .notes-field textarea:focus { border-color: #6d98bd; box-shadow: 0 0 0 3px rgba(55, 111, 158, .13); }
@@ -175,37 +177,41 @@
       .trip-fields { gap: 7px; }
       .trip-card { padding: 11px; }
       .stops-card { padding: 10px; }
-      .stop { grid-template-columns: 84px minmax(0, 1fr) 36px; column-gap: 6px; }
-      .stop input { padding-inline: 8px; font-size: 12px; }
-      .stop input[type="time"] { min-width: 0; max-width: 84px; font-size: 11px; }
-      .remove-stop { width: 36px; }
+      .stop { grid-template-columns: 84px minmax(0, 1fr) 44px; column-gap: 6px; }
+      .stop input { padding-inline: 8px; font-size: 14px; }
+      .stop .place-input { font-size: 14px; }
+      .remove-stop { width: 44px; }
       .bottom-actions { gap: 6px; }
       .export-button { padding-inline: 12px; }
       .field input[type="date"] { padding-inline: 7px; font-size: 12px; }
     }
     @media (max-height: 740px) {
-      .app { padding-top: 4px; padding-bottom: 4px; }
-      .topbar { min-height: 30px; margin-bottom: 4px; }
+      .app { padding-top: 2px; padding-bottom: 2px; }
+      .topbar { min-height: 26px; margin-bottom: 2px; }
       .brand-mark { width: 26px; height: 26px; border-radius: 8px; }
-      .intro { margin-bottom: 5px; }
+      .brand { font-size: 15px; }
+      .intro { margin-bottom: 4px; }
       .intro .eyebrow { display: none; }
-      h1 { font-size: 20px; line-height: 1.05; }
-      .instructions { margin-top: 2px; font-size: 9px; line-height: 1.18; }
-      .trip-card { padding: 7px; margin-bottom: 5px; }
-      .trip-fields { gap: 4px; }
-      .field label { margin-bottom: 3px; font-size: 10px; }
-      .field input { height: 34px; font-size: 13px; }
-      .section-heading { margin-bottom: 3px; }
-      .stops-card { padding: 7px; }
-      .stop-list { gap: 3px; }
-      .stop { min-height: 34px; }
-      .stop input { height: 34px; }
-      .remove-stop { height: 32px; width: 34px; }
-      .add-stop { min-height: 32px; margin-top: 3px; }
-      .bottom-actions { margin-top: 4px; }
-      .export-button { min-height: 38px; }
-      .notes-field { margin-top: 4px; }
-      .notes-field textarea { height: 36px; }
+      h1 { font-size: 20px; line-height: 1.02; }
+      .instructions { margin-top: 1px; font-size: 9px; line-height: 1.12; }
+      .trip-card { padding: 5px; margin-bottom: 3px; }
+      .trip-fields { gap: 3px; }
+      .field label { margin-bottom: 2px; font-size: 10px; }
+      .field input { height: 34px; font-size: 14px; }
+      .section-heading { margin-bottom: 2px; }
+      h2 { font-size: 16px; }
+      .stop-count { height: 24px; }
+      .stops-card { padding: 6px; }
+      .stop-list { gap: 2px; }
+      .stop { min-height: 38px; }
+      .stop input { height: 36px; }
+      .remove-stop { height: 44px; width: 44px; }
+      .add-stop { min-height: 34px; margin-top: 2px; }
+      .bottom-actions { margin-top: 3px; }
+      .export-button { min-height: 44px; }
+      .notes-field { margin-top: 3px; }
+      .notes-field label { margin-bottom: 2px; font-size: 10px; }
+      .notes-field textarea { height: 34px; }
     }
   </style>
 </head>
@@ -358,7 +364,11 @@
           const row = document.createElement("div");
           row.className = "stop";
           const time = document.createElement("input");
-          time.type = "time";
+          time.type = "text";
+          time.inputMode = "numeric";
+          time.maxLength = 5;
+          time.placeholder = "08:00";
+          time.className = "time-input";
           time.value = stop.time;
           time.setAttribute("aria-label", `Giờ điểm dừng ${index + 1}`);
           time.addEventListener("input", () => { state.stops[index].time = time.value; save(); });
@@ -366,6 +376,7 @@
           const place = document.createElement("input");
           place.type = "text";
           place.maxLength = 80;
+          place.className = "place-input";
           place.value = stop.place;
           place.placeholder = "Tên địa điểm";
           place.setAttribute("aria-label", `Địa điểm ${index + 1}`);
