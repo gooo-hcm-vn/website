@@ -1,22 +1,17 @@
-# Gooo Planner
+# Gooo HCM Weekly Planner
 
-Website tĩnh giúp tạo lịch trình du lịch cá nhân bằng HTML, CSS và JavaScript thuần.
+Công cụ lịch trình du lịch độc lập trong một tệp HTML. Mở `index.html` trên trình duyệt, không cần cài phần mềm hay kết nối dịch vụ bên ngoài.
 
 ## Sử dụng
 
-- Chọn điểm đến, ngày khởi hành và số ngày rồi nhấn **Tạo lịch trình**.
-- Dùng **Thêm địa điểm / hoạt động** để nhập tên, khu vực, giờ bắt đầu, thời lượng và ghi chú.
-- Lịch mẫu 1 ngày ở trung tâm TP. HCM có Chợ Bến Thành, Dinh Độc Lập, Nhà hát Thành phố, Nhà thờ Đức Bà và Phố đi bộ Nguyễn Huệ, kèm hình minh họa.
-- Trong hộp thoại thêm hoặc sửa hoạt động, chọn ảnh JPG, PNG hoặc WebP để thêm ảnh riêng. Ảnh được nén trên trình duyệt trước khi lưu.
-- Tải logo riêng để thay chữ G ở góc trang; mở tệp JSON đã xuất trước đó để khôi phục lịch trình.
-- Bật **Chỉnh sửa** để đổi tên ngày, sửa hoặc xóa hoạt động; có thể sắp xếp bằng nút mũi tên hoặc kéo thả trên máy tính.
-- Mở **Xuất file** để in hoặc lưu PDF, hoặc tải lịch trình dạng JSON.
-- Phiên bản giao diện thứ hai dùng các cột rõ ràng, nhãn cỡ 12–16 px và vùng chạm tối thiểu 44 px để dễ dùng trên điện thoại.
+1. Nhập điểm đến và ngày đi.
+2. Sửa giờ và tên các điểm dừng mẫu; có thể thêm tối đa sáu điểm.
+3. Chọn **Tải ảnh lịch trình** để xuất PNG và chia sẻ.
 
-Không cần đăng nhập. Lịch, logo và ảnh người dùng thêm được lưu trong bộ nhớ của trình duyệt trên thiết bị hiện tại, không đồng bộ giữa các thiết bị. Hãy tải JSON để sao lưu; xóa dữ liệu trình duyệt có thể làm mất lịch và logo đã lưu.
+Lịch tự lưu trên trình duyệt của thiết bị hiện tại để tái sử dụng tuần sau. Không có tài khoản, tải logo, nhập/xuất JSON hay đồng bộ đám mây.
 
 ## Triển khai GitHub Pages
 
-Workflow `.github/workflows/pages.yml` triển khai website từ nhánh `travel`. Theo dõi trạng thái trong tab **Actions**; website tại `https://gooo-hcm-vn.github.io/website/`.
+Workflow `.github/workflows/pages.yml` triển khai website từ nhánh `travel`: https://gooo-hcm-vn.github.io/website/
 
 

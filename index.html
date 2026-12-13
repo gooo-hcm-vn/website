@@ -1,174 +1,433 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#eaf2fc">
-  <meta name="description" content="Gooo Planner - Tạo lịch trình du lịch cá nhân, lưu trên thiết bị và xuất file không cần đăng nhập.">
-  <title>Gooo Planner | Lịch trình du lịch của bạn</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23285278%22/><text x=%2232%22 y=%2246%22 text-anchor=%22middle%22 font-size=%2242%22 fill=%22white%22 font-family=%22Arial%22>G</text></svg>">
-  <link rel="stylesheet" href="style.css?v=20261213-v2">
-  <script src="script.js?v=20261213-v2" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f6fb">
+  <meta name="description" content="Tạo, lưu và xuất ảnh lịch trình du lịch ngay trên trình duyệt.">
+  <title>Lịch trình tuần này | Gooo HCM</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%231c4770%22/><text x=%2232%22 y=%2246%22 text-anchor=%22middle%22 font-size=%2242%22 fill=%22white%22 font-family=%22Arial%22>G</text></svg>">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #1c2d45;
+      background: #f3f6fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --ink: #1c2d45;
+      --muted: #64748b;
+      --blue: #1c4770;
+      --line: #d7e0eb;
+      --card: #fff;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100svh;
+      margin: 0;
+      background: radial-gradient(ellipse at 50% -15%, #e0ebf9 0, transparent 35rem), #f3f6fb;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app { width: min(100% - 32px, 600px); margin: 0 auto; padding: 18px 0 20px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: -.3px; }
+    .brand-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--blue); color: white; font-size: 18px; }
+    .local-note { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .intro { margin-bottom: 12px; }
+    .eyebrow { margin: 0 0 3px; color: #496988; font-size: 10px; font-weight: 800; letter-spacing: 1.15px; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(23px, 6vw, 29px); line-height: 1.15; letter-spacing: -.8px; }
+    .instructions { margin: 6px 0 0; color: #52657e; font-size: 12px; line-height: 1.4; }
+    .card { border: 1px solid #e1e8f0; border-radius: 17px; background: rgba(255,255,255,.96); box-shadow: 0 10px 28px rgba(31, 57, 87, .07); }
+    .trip-card { padding: 13px; margin-bottom: 10px; }
+    .trip-fields { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; }
+    .field { min-width: 0; }
+    .field label { display: block; margin: 0 0 5px 2px; color: #4a5d75; font-size: 11px; font-weight: 750; }
+    .field input {
+      width: 100%;
+      height: 43px;
+      min-width: 0;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      outline: 0;
+      background: #fff;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .field input:focus, .stop input:focus { border-color: #6d98bd; box-shadow: 0 0 0 3px rgba(55, 111, 158, .13); }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 1px 7px; }
+    h2 { margin: 0; font-size: 15px; letter-spacing: -.2px; }
+    .stop-count { color: var(--muted); font-size: 11px; font-weight: 650; }
+    .stops-card { padding: 12px; }
+    .stop-list { display: grid; gap: 6px; }
+    .stop {
+      min-width: 0;
+      min-height: 44px;
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr) 38px;
+      align-items: center;
+      gap: 7px;
+    }
+    .stop input {
+      width: 100%;
+      min-width: 0;
+      height: 42px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      outline: 0;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .stop input[type="time"] { padding-inline: 7px; color: #315779; font-size: 12px; font-weight: 750; }
+    .remove-stop {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #718198;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .remove-stop:hover { background: #fff0ef; color: #a63e3e; }
+    .stop-list:empty::after { content: "Chưa có điểm dừng — hãy thêm địa điểm bên dưới."; padding: 12px 4px; color: var(--muted); font-size: 12px; text-align: center; }
+    .add-stop {
+      width: 100%;
+      min-height: 40px;
+      margin-top: 7px;
+      border: 1px dashed #aebfd2;
+      border-radius: 10px;
+      background: #f9fbfe;
+      color: #365f85;
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .add-stop:hover { border-color: #6f96ba; background: #f0f6fc; }
+    .bottom-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 10px; }
+    .save-note { margin: 0; color: #64748b; font-size: 10px; line-height: 1.35; }
+    .export-button {
+      min-height: 46px;
+      padding: 0 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(110deg, #2d638f, #1c4770);
+      color: white;
+      box-shadow: 0 6px 14px rgba(28, 71, 112, .18);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .export-button:hover { background: #173c60; }
+    button:focus-visible { outline: 3px solid #8db4d5; outline-offset: 2px; }
+    .toast { position: fixed; z-index: 3; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100% - 28px); padding: 10px 14px; border-radius: 999px; background: #203d5d; color: white; font-size: 12px; opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity .18s, transform .18s; }
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 380px) {
+      .app { width: calc(100% - 24px); padding-top: 12px; }
+      .trip-fields { grid-template-columns: minmax(0, 1fr) 132px; gap: 7px; }
+      .trip-card { padding: 11px; }
+      .stops-card { padding: 10px; }
+      .stop { grid-template-columns: 76px minmax(0, 1fr) 36px; gap: 5px; }
+      .stop input { padding-inline: 7px; font-size: 12px; }
+      .stop input[type="time"] { font-size: 11px; }
+      .remove-stop { width: 36px; }
+      .bottom-actions { gap: 6px; }
+      .export-button { padding-inline: 12px; }
+    }
+    @media (max-height: 740px) {
+      .app { padding-top: 9px; padding-bottom: 10px; }
+      .topbar { min-height: 34px; margin-bottom: 7px; }
+      .brand-mark { width: 28px; height: 28px; }
+      .intro { margin-bottom: 8px; }
+      h1 { font-size: 23px; }
+      .instructions { margin-top: 3px; font-size: 11px; }
+      .trip-card { padding: 10px; margin-bottom: 7px; }
+      .field input { height: 39px; }
+      .section-heading { margin-bottom: 5px; }
+      .stops-card { padding: 9px; }
+      .stop-list { gap: 4px; }
+      .stop { min-height: 39px; }
+      .stop input { height: 38px; }
+      .remove-stop { height: 36px; }
+      .add-stop { min-height: 36px; margin-top: 5px; }
+      .bottom-actions { margin-top: 7px; }
+      .export-button { min-height: 42px; }
+    }
+  </style>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="#home" aria-label="Gooo Planner trang chủ">
-      <span class="brand-mark" id="brandMark" aria-hidden="true">G</span>
-      <span>Gooo <b>Planner</b></span>
-    </a>
-    <span class="privacy-note"><span aria-hidden="true">●</span> Không cần đăng nhập · Lưu trên thiết bị</span>
-    <a class="facebook-link" href="https://facebook.com/Gooo.HCM/" target="_blank" rel="noopener noreferrer" aria-label="Gooo HCM trên Facebook">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M13.45 21.67v-8.8h2.96l.44-3.44h-3.4V7.23c0-1 .28-1.68 1.7-1.68h1.82V2.48c-.31-.04-1.39-.13-2.65-.13-2.62 0-4.42 1.6-4.42 4.54v2.54H7v3.44h2.9v8.8h3.55z"/></svg>
-    </a>
-  </header>
+  <main class="app">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Gooo HCM">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span>Gooo HCM <span style="font-weight:600;color:#64748b">· Planner</span></span>
+      </a>
+      <span class="local-note">Tự lưu trên thiết bị</span>
+    </header>
 
-  <main id="home">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow"><span></span> Mỗi chuyến đi, một câu chuyện của riêng bạn</p>
-        <h1>Tạo hành trình<br><em>theo cách riêng.</em></h1>
-        <p class="hero-description">Thêm điểm đến, sắp xếp và tùy chỉnh lịch trình dễ dàng ngay trên điện thoại.</p>
-      </div>
-      <div class="hero-tools">
-        <div class="hero-user-icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48" focusable="false">
-            <circle cx="24" cy="16" r="9" fill="currentColor"/>
-            <path d="M7 42c1-10 7-15 17-15s16 5 17 15" fill="currentColor"/>
-          </svg>
-        </div>
-        <div class="hero-tools-copy">
-          <p class="hero-tools-title">Không gian của bạn</p>
-          <p class="hero-tools-description">Thêm logo riêng hoặc mở lịch trình đã lưu.</p>
-        </div>
-        <div class="hero-upload-actions">
-          <label class="hero-upload-button">
-            <input id="logoInput" type="file" accept="image/jpeg,image/png,image/webp">
-            <span aria-hidden="true">▧</span> Tải logo
-          </label>
-          <label class="hero-upload-button">
-            <input id="importItineraryInput" type="file" accept=".json,application/json">
-            <span aria-hidden="true">⇧</span> Mở lịch trình
-          </label>
-        </div>
-      </div>
+    <section class="intro" aria-labelledby="pageTitle">
+      <p class="eyebrow">Công cụ lịch trình hằng tuần</p>
+      <h1 id="pageTitle">Lịch trình chuyến đi</h1>
+      <p class="instructions">1. Chọn điểm đến và ngày đi · 2. Sửa giờ, địa điểm · 3. Tải ảnh để chia sẻ</p>
     </section>
 
-    <section class="planner-shell" aria-label="Trình tạo lịch trình">
-      <form class="trip-settings" id="tripForm">
-        <label class="setting-field destination-field">
-          <span class="setting-label">Điểm đến</span>
-          <span class="input-wrap"><span class="setting-icon" aria-hidden="true">⌖</span>
-            <input id="destination" name="destination" type="text" maxlength="60" value="TP. Hồ Chí Minh" required aria-label="Điểm đến">
-          </span>
-        </label>
-        <label class="setting-field">
-          <span class="setting-label">Ngày khởi hành</span>
-          <span class="input-wrap"><span class="setting-icon" aria-hidden="true">▦</span>
-            <input id="tripDate" name="tripDate" type="date" required aria-label="Ngày khởi hành">
-          </span>
-        </label>
-        <label class="setting-field">
-          <span class="setting-label">Thời lượng</span>
-          <span class="input-wrap"><span class="setting-icon" aria-hidden="true">◷</span>
-            <select id="daysCount" name="daysCount" aria-label="Số ngày">
-              <option value="1" selected>1 ngày</option>
-              <option value="2">2 ngày 1 đêm</option>
-              <option value="3">3 ngày 2 đêm</option>
-              <option value="4">4 ngày 3 đêm</option>
-              <option value="5">5 ngày 4 đêm</option>
-              <option value="6">6 ngày 5 đêm</option>
-              <option value="7">7 ngày 6 đêm</option>
-            </select>
-          </span>
-        </label>
-        <button class="primary-button create-button" type="submit"><span aria-hidden="true">✦</span> Tạo lịch trình</button>
-      </form>
-
-      <section class="itinerary" id="itinerary" aria-labelledby="itineraryHeading">
-        <div class="itinerary-toolbar">
-          <div class="itinerary-title">
-            <span class="sparkle" aria-hidden="true">✦</span>
-            <div>
-              <h2 id="itineraryHeading">Lịch trình của bạn</h2>
-              <p id="tripSummary" class="trip-summary"></p>
-            </div>
-          </div>
-          <div class="toolbar-actions">
-            <button class="outline-button" id="editModeButton" type="button" aria-pressed="false">✎ <span>Chỉnh sửa</span></button>
-            <details class="export-menu" id="exportMenu">
-              <summary class="outline-button">⇧ <span>Xuất file</span><span class="chevron" aria-hidden="true">⌄</span></summary>
-              <div class="export-options">
-                <button id="exportPdf" type="button"><span aria-hidden="true">▤</span> In / lưu PDF</button>
-                <button id="exportJson" type="button"><span aria-hidden="true">{ }</span> Tải file JSON</button>
-              </div>
-            </details>
-          </div>
+    <form class="card trip-card" id="tripForm" autocomplete="off">
+      <div class="trip-fields">
+        <div class="field">
+          <label for="destination">Điểm đến</label>
+          <input id="destination" name="destination" type="text" maxlength="60" value="TP. Hồ Chí Minh" placeholder="Ví dụ: TP. Hồ Chí Minh" required>
         </div>
-        <p class="storage-hint">Lịch trình được tự lưu trên trình duyệt của thiết bị này.</p>
-        <div class="day-list" id="dayList"></div>
-        <button class="add-day-button" id="addDayButton" type="button"><span aria-hidden="true">＋</span> Thêm ngày</button>
-      </section>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <span>Gooo Planner · Lên đường theo cách của bạn</span>
-    <span>Dữ liệu lịch trình chỉ lưu trên thiết bị này</span>
-  </footer>
-
-  <dialog class="activity-dialog" id="activityDialog" aria-labelledby="dialogTitle">
-    <form id="activityForm">
-      <div class="dialog-heading">
-        <div>
-          <p class="eyebrow"><span></span> Tùy chỉnh lịch trình</p>
-          <h2 id="dialogTitle">Thêm địa điểm</h2>
+        <div class="field">
+          <label for="tripDate">Ngày đi</label>
+          <input id="tripDate" name="tripDate" type="date" required>
         </div>
-        <button class="icon-button close-dialog" id="closeDialog" type="button" aria-label="Đóng">×</button>
-      </div>
-      <input id="activityId" name="activityId" type="hidden">
-      <input id="activityDayId" name="activityDayId" type="hidden">
-      <label class="dialog-field">
-        <span>Tên địa điểm / hoạt động</span>
-        <input id="activityName" name="activityName" type="text" maxlength="100" placeholder="Ví dụ: Nhà thờ Đức Bà" required>
-      </label>
-      <label class="dialog-field">
-        <span>Khu vực / địa chỉ</span>
-        <input id="activityArea" name="activityArea" type="text" maxlength="120" placeholder="Ví dụ: Quận 1, TP. Hồ Chí Minh">
-      </label>
-      <div class="dialog-row">
-        <label class="dialog-field">
-          <span>Giờ bắt đầu</span>
-          <input id="activityTime" name="activityTime" type="time">
-        </label>
-        <label class="dialog-field">
-          <span>Thời lượng (giờ)</span>
-          <input id="activityDuration" name="activityDuration" type="number" min="0.25" max="24" step="0.25" value="1" required>
-        </label>
-      </div>
-      <div class="photo-field">
-        <span class="photo-field-label">Ảnh địa điểm <span>(tùy chọn)</span></span>
-        <label class="photo-picker">
-          <input id="activityImage" name="activityImage" type="file" accept="image/jpeg,image/png,image/webp">
-          <span class="photo-picker-icon" aria-hidden="true">▧</span>
-          <span>Chọn ảnh từ thiết bị</span>
-        </label>
-        <div class="photo-preview" id="photoPreview" hidden>
-          <img id="photoPreviewImage" alt="Xem trước ảnh địa điểm">
-          <button class="outline-button" id="removePhoto" type="button">Gỡ ảnh</button>
-        </div>
-        <p class="photo-help">Ảnh được nén và lưu riêng trên thiết bị này.</p>
-      </div>
-      <label class="dialog-field">
-        <span>Ghi chú (không bắt buộc)</span>
-        <textarea id="activityNotes" name="activityNotes" rows="3" maxlength="300" placeholder="Lưu ý, vé vào cửa, món nên thử..."></textarea>
-      </label>
-      <div class="dialog-actions">
-        <button class="outline-button" id="cancelDialog" type="button">Hủy</button>
-        <button class="primary-button" type="submit">Lưu hoạt động</button>
       </div>
     </form>
-  </dialog>
 
+    <section aria-labelledby="stopsHeading">
+      <div class="section-heading">
+        <h2 id="stopsHeading">Các điểm dừng</h2>
+        <span class="stop-count" id="stopCount">5 điểm</span>
+      </div>
+      <div class="card stops-card">
+        <div class="stop-list" id="stopList" aria-live="polite"></div>
+        <button class="add-stop" id="addStop" type="button">＋ Thêm điểm dừng</button>
+      </div>
+    </section>
+
+    <div class="bottom-actions">
+      <p class="save-note">Lịch tự lưu trên trình duyệt này để dùng lại tuần sau.</p>
+      <button class="export-button" id="exportImage" type="button">
+        <span aria-hidden="true">▧</span> Tải ảnh lịch trình
+      </button>
+    </div>
+  </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "gooo-weekly-trip-planner-v1";
+      const MAX_STOPS = 6;
+      const initialStops = [
+        { time: "08:00", place: "Chợ Bến Thành" },
+        { time: "09:30", place: "Dinh Độc Lập" },
+        { time: "15:00", place: "Nhà hát Thành phố" },
+        { time: "17:00", place: "Nhà thờ Đức Bà" },
+        { time: "19:00", place: "Phố đi bộ Nguyễn Huệ" },
+      ];
+      const form = document.getElementById("tripForm");
+      const destinationInput = document.getElementById("destination");
+      const dateInput = document.getElementById("tripDate");
+      const stopList = document.getElementById("stopList");
+      const stopCount = document.getElementById("stopCount");
+      const toast = document.getElementById("toast");
+      let state = load();
+      let toastTimer;
+
+      function todayISO() {
+        const now = new Date();
+        return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      }
+
+      function safeState(value) {
+        if (!value || typeof value !== "object" || !Array.isArray(value.stops)) throw new Error("invalid");
+        return {
+          destination: typeof value.destination === "string" && value.destination.trim() ? value.destination.slice(0, 60) : "TP. Hồ Chí Minh",
+          date: typeof value.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.date) ? value.date : todayISO(),
+          stops: value.stops.slice(0, MAX_STOPS).map((stop) => ({
+            time: typeof stop.time === "string" && /^\d{2}:\d{2}$/.test(stop.time) ? stop.time : "",
+            place: typeof stop.place === "string" ? stop.place.slice(0, 80) : "",
+          })),
+        };
+      }
+
+      function load() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          return saved ? safeState(JSON.parse(saved)) : { destination: "TP. Hồ Chí Minh", date: todayISO(), stops: initialStops.map((stop) => ({ ...stop })) };
+        } catch (error) {
+          return { destination: "TP. Hồ Chí Minh", date: todayISO(), stops: initialStops.map((stop) => ({ ...stop })) };
+        }
+      }
+
+      function notify(message) {
+        toast.textContent = message;
+        toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("visible"), 2200);
+      }
+
+      function save() {
+        state.destination = destinationInput.value.slice(0, 60);
+        state.date = dateInput.value || todayISO();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+          notify("Không thể lưu trên thiết bị này.");
+          return;
+        }
+      }
+
+      function render() {
+        destinationInput.value = state.destination;
+        dateInput.value = state.date;
+        stopList.replaceChildren();
+        state.stops.forEach((stop, index) => {
+          const row = document.createElement("div");
+          row.className = "stop";
+          const time = document.createElement("input");
+          time.type = "time";
+          time.value = stop.time;
+          time.setAttribute("aria-label", `Giờ điểm dừng ${index + 1}`);
+          time.addEventListener("input", () => { state.stops[index].time = time.value; save(); });
+
+          const place = document.createElement("input");
+          place.type = "text";
+          place.maxLength = 80;
+          place.value = stop.place;
+          place.placeholder = "Tên địa điểm";
+          place.setAttribute("aria-label", `Địa điểm ${index + 1}`);
+          place.addEventListener("input", () => { state.stops[index].place = place.value; save(); });
+
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "remove-stop";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", `Xóa điểm dừng ${index + 1}`);
+          remove.addEventListener("click", () => {
+            state.stops.splice(index, 1);
+            save();
+            render();
+          });
+          row.append(time, place, remove);
+          stopList.append(row);
+        });
+        stopCount.textContent = `${state.stops.length} điểm`;
+        document.getElementById("addStop").disabled = state.stops.length >= MAX_STOPS;
+        document.getElementById("addStop").title = state.stops.length >= MAX_STOPS ? `Tối đa ${MAX_STOPS} điểm dừng để vừa một màn hình` : "";
+      }
+
+      function formattedDate(isoDate) {
+        const [year, month, day] = isoDate.split("-").map(Number);
+        return new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(year, month - 1, day));
+      }
+
+      function roundedRect(context, x, y, width, height, radius) {
+        context.beginPath();
+        context.roundRect(x, y, width, height, radius);
+      }
+
+      function createScheduleImage() {
+        const entries = state.stops.filter((stop) => stop.place.trim());
+        if (!destinationInput.value.trim()) {
+          destinationInput.focus();
+          notify("Hãy nhập điểm đến trước khi xuất ảnh.");
+          return;
+        }
+        if (entries.length === 0) {
+          notify("Hãy thêm ít nhất một địa điểm.");
+          return;
+        }
+
+        const width = 1080;
+        const rowHeight = 112;
+        const top = 390;
+        const height = top + entries.length * rowHeight + 130;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) {
+          notify("Trình duyệt không thể tạo ảnh.");
+          return;
+        }
+
+        const background = context.createLinearGradient(0, 0, width, height);
+        background.addColorStop(0, "#f5f9ff");
+        background.addColorStop(1, "#e5eef8");
+        context.fillStyle = background;
+        context.fillRect(0, 0, width, height);
+
+        roundedRect(context, 56, 48, 968, height - 96, 38);
+        context.fillStyle = "#ffffff";
+        context.fill();
+
+        context.fillStyle = "#1c4770";
+        context.font = "700 27px system-ui, sans-serif";
+        context.fillText("GOOO HCM  /  LỊCH TRÌNH CỦA TÔI", 104, 120);
+        context.fillStyle = "#1c2d45";
+        context.font = "800 54px system-ui, sans-serif";
+        context.fillText("Một ngày đáng nhớ", 104, 207);
+        context.fillStyle = "#52657e";
+        context.font = "500 28px system-ui, sans-serif";
+        context.fillText(destinationInput.value.trim(), 104, 265);
+        context.fillText(formattedDate(dateInput.value || todayISO()), 104, 313);
+
+        entries.forEach((stop, index) => {
+          const y = top + index * rowHeight;
+          roundedRect(context, 96, y, 888, 88, 18);
+          context.fillStyle = "#f8fafd";
+          context.fill();
+          context.strokeStyle = "#e0e8f1";
+          context.lineWidth = 2;
+          context.stroke();
+          context.fillStyle = "#315f85";
+          context.font = "800 27px system-ui, sans-serif";
+          context.fillText(stop.time || "—:—", 124, y + 54);
+          context.fillStyle = "#1c2d45";
+          context.font = "650 29px system-ui, sans-serif";
+          const name = stop.place.trim();
+          context.fillText(name.length > 39 ? `${name.slice(0, 38)}…` : name, 285, y + 54);
+        });
+
+        context.fillStyle = "#64748b";
+        context.font = "500 21px system-ui, sans-serif";
+        context.fillText("Được tạo bằng Gooo HCM Planner", 104, height - 119);
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            notify("Không thể xuất ảnh. Hãy thử lại.");
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `lich-trinh-${(dateInput.value || todayISO())}.png`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          notify("Đã tải ảnh lịch trình.");
+        }, "image/png");
+      }
+
+      form.addEventListener("submit", (event) => event.preventDefault());
+      destinationInput.addEventListener("input", save);
+      dateInput.addEventListener("input", save);
+      document.getElementById("addStop").addEventListener("click", () => {
+        if (state.stops.length >= MAX_STOPS) return;
+        state.stops.push({ time: "", place: "" });
+        save();
+        render();
+        const inputs = stopList.querySelectorAll('input[type="text"]');
+        inputs[inputs.length - 1].focus();
+      });
+      document.getElementById("exportImage").addEventListener("click", createScheduleImage);
+
+      render();
+    })();
+  </script>
 </body>
 </html>
