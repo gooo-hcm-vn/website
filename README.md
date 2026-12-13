@@ -8,7 +8,7 @@ Công cụ lịch trình du lịch độc lập trong một tệp HTML. Mở `in
    Ngày đi dùng định dạng `dd/mm/yyyy` trong ô textbox nhỏ gọn.
 2. Sửa giờ và tên các điểm dừng mẫu; có thể thêm tối đa sáu điểm.
    Giờ nhập dạng chữ số, ví dụ `0830`, và ô sẽ tự chuyển thành `08:30`.
-   Dùng nút `↑` / `↓` cạnh địa điểm để sắp xếp lịch trình.
+   Dùng một nút `⋯` cạnh địa điểm để mở menu chứa sắp xếp lên, sắp xếp xuống hoặc xóa địa điểm.
 3. Nhập ghi chú ở cuối trang.
 4. Chọn **Tải ảnh lịch trình** để xuất PNG gồm điểm đến, ngày đi, các địa điểm và ghi chú cá nhân; ảnh không có tên thương hiệu hay tiêu đề mẫu.
 

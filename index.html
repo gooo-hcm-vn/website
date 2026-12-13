@@ -69,7 +69,7 @@
       min-width: 0;
       min-height: 44px;
       display: grid;
-      grid-template-columns: 88px minmax(0, 1fr) 36px 36px 44px;
+      grid-template-columns: 88px minmax(0, 1fr) 44px;
       align-items: center;
       gap: 6px;
       width: 100%;
@@ -102,8 +102,14 @@
     }
     .stop .time-input { text-align: center; letter-spacing: .2px; }
     .stop .place-input { grid-column: 2; }
-    .move-stop {
-      width: 36px;
+    .row-menu {
+      grid-column: 3;
+      width: 44px;
+      height: 44px;
+      position: relative;
+    }
+    .row-menu summary {
+      width: 44px;
       height: 44px;
       display: grid;
       place-items: center;
@@ -111,29 +117,43 @@
       border-radius: 10px;
       background: #f8fafc;
       color: #61748a;
-      font-size: 17px;
+      font-size: 20px;
       line-height: 1;
       cursor: pointer;
+      list-style: none;
+      user-select: none;
     }
-    .move-stop:disabled { opacity: .38; cursor: default; }
-    .move-stop:not(:disabled):hover { border-color: #aebfd2; background: #edf4fb; color: #315779; }
-    .move-up { grid-column: 3; }
-    .move-down { grid-column: 4; }
-    .remove-stop { grid-column: 5; }
-    .remove-stop {
-      width: 44px;
-      height: 44px;
-      display: grid;
-      place-items: center;
+    .row-menu summary::-webkit-details-marker { display: none; }
+    .row-menu summary:hover { border-color: #aebfd2; background: #edf4fb; color: #315779; }
+    .row-menu-options {
+      width: 158px;
+      padding: 6px;
+      position: absolute;
+      z-index: 20;
+      right: 0;
+      top: 49px;
+      border: 1px solid #dbe5ef;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 12px 28px rgba(27, 59, 91, .16);
+    }
+    .row-menu-options button {
+      width: 100%;
+      min-height: 40px;
       border: 0;
-      border: 1px solid #dde6ef;
-      border-radius: 11px;
-      background: #f8fafc;
-      color: #61748a;
-      font-size: 21px;
+      border-radius: 8px;
+      background: transparent;
+      color: #40566f;
+      text-align: left;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 750;
       cursor: pointer;
     }
-    .remove-stop:hover { border-color: #efc4c4; background: #fff0ef; color: #a63e3e; }
+    .row-menu-options button:hover { background: #edf4fb; }
+    .row-menu-options button:disabled { opacity: .38; cursor: default; background: transparent; }
+    .row-menu-options .delete-action { color: #a53d46; }
+    .row-menu-options .delete-action:hover { background: #fff0ef; }
     .stop-list:empty::after { content: "Chưa có điểm dừng — hãy thêm địa điểm bên dưới."; padding: 12px 4px; color: var(--muted); font-size: 12px; text-align: center; }
     .add-stop {
       width: 100%;
@@ -194,7 +214,7 @@
       .trip-fields { gap: 7px; }
       .trip-card { padding: 11px; }
       .stops-card { padding: 10px; }
-      .stop { grid-template-columns: 84px minmax(0, 1fr) 34px 34px 44px; column-gap: 4px; }
+      .stop { grid-template-columns: 84px minmax(0, 1fr) 44px; column-gap: 6px; }
       .stop input { padding-inline: 8px; font-size: 14px; }
       .stop .place-input { font-size: 14px; }
       .move-stop { width: 34px; }
@@ -433,33 +453,47 @@
           place.setAttribute("aria-label", `Địa điểm ${index + 1}`);
           place.addEventListener("input", () => { state.stops[index].place = place.value; save(); });
 
+          const menu = document.createElement("details");
+          menu.className = "row-menu";
+          const summary = document.createElement("summary");
+          summary.textContent = "⋯";
+          summary.setAttribute("aria-label", `Chỉnh sửa ${stop.place || `địa điểm ${index + 1}`}`);
+          const options = document.createElement("div");
+          options.className = "row-menu-options";
+
           const moveUp = document.createElement("button");
           moveUp.type = "button";
-          moveUp.className = "move-stop move-up";
-          moveUp.textContent = "↑";
-          moveUp.setAttribute("aria-label", `Đưa ${stop.place || `địa điểm ${index + 1}`} lên trước`);
+          moveUp.textContent = "↑ Đưa lên trên";
           moveUp.disabled = index === 0;
-          moveUp.addEventListener("click", () => moveStop(index, -1));
+          moveUp.addEventListener("click", () => {
+            menu.open = false;
+            moveStop(index, -1);
+          });
 
           const moveDown = document.createElement("button");
           moveDown.type = "button";
-          moveDown.className = "move-stop move-down";
-          moveDown.textContent = "↓";
-          moveDown.setAttribute("aria-label", `Đưa ${stop.place || `địa điểm ${index + 1}`} xuống sau`);
+          moveDown.textContent = "↓ Đưa xuống dưới";
           moveDown.disabled = index === state.stops.length - 1;
-          moveDown.addEventListener("click", () => moveStop(index, 1));
+          moveDown.addEventListener("click", () => {
+            menu.open = false;
+            moveStop(index, 1);
+          });
 
           const remove = document.createElement("button");
           remove.type = "button";
-          remove.className = "remove-stop";
-          remove.textContent = "×";
-          remove.setAttribute("aria-label", `Xóa điểm dừng ${index + 1}`);
+          remove.className = "delete-action";
+          remove.textContent = "× Xóa địa điểm";
           remove.addEventListener("click", () => {
+            menu.open = false;
             state.stops.splice(index, 1);
             save();
             render();
+            notify("Đã xóa địa điểm.");
           });
-          row.append(time, place, moveUp, moveDown, remove);
+
+          options.append(moveUp, moveDown, remove);
+          menu.append(summary, options);
+          row.append(time, place, menu);
           stopList.append(row);
         });
         stopCount.textContent = `${state.stops.length} điểm`;
@@ -600,6 +634,11 @@
         render();
         const inputs = stopList.querySelectorAll('input[type="text"]');
         inputs[inputs.length - 1].focus();
+      });
+      document.addEventListener("click", (event) => {
+        document.querySelectorAll(".row-menu[open]").forEach((menu) => {
+          if (!menu.contains(event.target)) menu.open = false;
+        });
       });
       document.getElementById("exportImage").addEventListener("click", createScheduleImage);
 
