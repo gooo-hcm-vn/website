@@ -4,8 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3f6fb">
-  <meta name="description" content="Tạo, lưu và xuất ảnh lịch trình du lịch ngay trên trình duyệt.">
-  <title>Lịch trình tuần này | Gooo HCM</title>
+  <meta name="description" content="Tạo và xuất ảnh lịch trình du lịch ngay trên trình duyệt.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%231c4770%22/><text x=%2232%22 y=%2246%22 text-anchor=%22middle%22 font-size=%2242%22 fill=%22white%22 font-family=%22Arial%22>G</text></svg>">
   <style>
     :root {
@@ -36,7 +35,7 @@
     .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 12px; }
     .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: -.3px; }
     .brand-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--blue); color: white; font-size: 18px; }
-    .local-note { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .local-note { display: none; }
     .intro { margin-bottom: 12px; }
     .eyebrow { margin: 0 0 3px; color: #496988; font-size: 10px; font-weight: 800; letter-spacing: 1.15px; text-transform: uppercase; }
     h1 { margin: 0; font-size: clamp(23px, 6vw, 29px); line-height: 1.15; letter-spacing: -.8px; }
@@ -113,11 +112,12 @@
       cursor: pointer;
     }
     .add-stop:hover { border-color: #6f96ba; background: #f0f6fc; }
-    .bottom-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 10px; }
-    .save-note { margin: 0; color: #64748b; font-size: 10px; line-height: 1.35; }
+    .bottom-actions { display: grid; grid-template-columns: 1fr; align-items: center; gap: 8px; margin-top: 10px; }
+    .save-note { display: none; }
     .export-button {
+      width: 100%;
       min-height: 46px;
-      padding: 0 17px;
+      padding: 0 16px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -135,6 +135,22 @@
     button:focus-visible { outline: 3px solid #8db4d5; outline-offset: 2px; }
     .toast { position: fixed; z-index: 3; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100% - 28px); padding: 10px 14px; border-radius: 999px; background: #203d5d; color: white; font-size: 12px; opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity .18s, transform .18s; }
     .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+    .notes-field { margin-top: 8px; }
+    .notes-field label { display: block; margin: 0 0 5px 2px; color: #4a5d75; font-size: 11px; font-weight: 750; }
+    .notes-field textarea {
+      width: 100%;
+      height: 48px;
+      resize: none;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      outline: 0;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .notes-field textarea:focus { border-color: #6d98bd; box-shadow: 0 0 0 3px rgba(55, 111, 158, .13); }
 
     @media (max-width: 380px) {
       .app { width: calc(100% - 24px); padding-top: 12px; }
@@ -147,14 +163,17 @@
       .remove-stop { width: 36px; }
       .bottom-actions { gap: 6px; }
       .export-button { padding-inline: 12px; }
+      .trip-fields { grid-template-columns: minmax(0, 1fr) minmax(132px, 52%); }
+      .field input[type="date"] { padding-inline: 7px; font-size: 12px; }
     }
     @media (max-height: 740px) {
       .app { padding-top: 9px; padding-bottom: 10px; }
       .topbar { min-height: 34px; margin-bottom: 7px; }
       .brand-mark { width: 28px; height: 28px; }
       .intro { margin-bottom: 8px; }
-      h1 { font-size: 23px; }
-      .instructions { margin-top: 3px; font-size: 11px; }
+      .intro .eyebrow { display: none; }
+      h1 { font-size: 21px; line-height: 1.08; }
+      .instructions { margin-top: 3px; font-size: 10px; line-height: 1.25; }
       .trip-card { padding: 10px; margin-bottom: 7px; }
       .field input { height: 39px; }
       .section-heading { margin-bottom: 5px; }
@@ -166,6 +185,8 @@
       .add-stop { min-height: 36px; margin-top: 5px; }
       .bottom-actions { margin-top: 7px; }
       .export-button { min-height: 42px; }
+      .notes-field { margin-top: 5px; }
+      .notes-field textarea { height: 40px; }
     }
   </style>
 </head>
@@ -176,12 +197,12 @@
         <span class="brand-mark" aria-hidden="true">G</span>
         <span>Gooo HCM <span style="font-weight:600;color:#64748b">· Planner</span></span>
       </a>
-      <span class="local-note">Tự lưu trên thiết bị</span>
+      <span class="local-note" aria-hidden="true"></span>
     </header>
 
     <section class="intro" aria-labelledby="pageTitle">
       <p class="eyebrow">Công cụ lịch trình hằng tuần</p>
-      <h1 id="pageTitle">Lịch trình chuyến đi</h1>
+      <h1 id="pageTitle">Tạo hành trình theo cách riêng của bạn</h1>
       <p class="instructions">1. Chọn điểm đến và ngày đi · 2. Sửa giờ, địa điểm · 3. Tải ảnh để chia sẻ</p>
     </section>
 
@@ -209,8 +230,12 @@
       </div>
     </section>
 
+    <div class="notes-field">
+      <label for="tripNotes">Ghi chú</label>
+      <textarea id="tripNotes" maxlength="300" placeholder="Lưu ý vé, món ăn, phương tiện hoặc địa điểm cần nhớ..."></textarea>
+    </div>
+
     <div class="bottom-actions">
-      <p class="save-note">Lịch tự lưu trên trình duyệt này để dùng lại tuần sau.</p>
       <button class="export-button" id="exportImage" type="button">
         <span aria-hidden="true">▧</span> Tải ảnh lịch trình
       </button>
@@ -235,6 +260,7 @@
       const dateInput = document.getElementById("tripDate");
       const stopList = document.getElementById("stopList");
       const stopCount = document.getElementById("stopCount");
+      const notesInput = document.getElementById("tripNotes");
       const toast = document.getElementById("toast");
       let state = load();
       let toastTimer;
@@ -249,6 +275,7 @@
         return {
           destination: typeof value.destination === "string" && value.destination.trim() ? value.destination.slice(0, 60) : "TP. Hồ Chí Minh",
           date: typeof value.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.date) ? value.date : todayISO(),
+          notes: typeof value.notes === "string" ? value.notes.slice(0, 300) : "",
           stops: value.stops.slice(0, MAX_STOPS).map((stop) => ({
             time: typeof stop.time === "string" && /^\d{2}:\d{2}$/.test(stop.time) ? stop.time : "",
             place: typeof stop.place === "string" ? stop.place.slice(0, 80) : "",
@@ -259,9 +286,9 @@
       function load() {
         try {
           const saved = localStorage.getItem(STORAGE_KEY);
-          return saved ? safeState(JSON.parse(saved)) : { destination: "TP. Hồ Chí Minh", date: todayISO(), stops: initialStops.map((stop) => ({ ...stop })) };
+          return saved ? safeState(JSON.parse(saved)) : { destination: "TP. Hồ Chí Minh", date: todayISO(), notes: "", stops: initialStops.map((stop) => ({ ...stop })) };
         } catch (error) {
-          return { destination: "TP. Hồ Chí Minh", date: todayISO(), stops: initialStops.map((stop) => ({ ...stop })) };
+          return { destination: "TP. Hồ Chí Minh", date: todayISO(), notes: "", stops: initialStops.map((stop) => ({ ...stop })) };
         }
       }
 
@@ -275,6 +302,7 @@
       function save() {
         state.destination = destinationInput.value.slice(0, 60);
         state.date = dateInput.value || todayISO();
+        state.notes = notesInput.value.slice(0, 300);
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (error) {
@@ -286,6 +314,7 @@
       function render() {
         destinationInput.value = state.destination;
         dateInput.value = state.date;
+        notesInput.value = state.notes;
         stopList.replaceChildren();
         state.stops.forEach((stop, index) => {
           const row = document.createElement("div");
@@ -347,7 +376,8 @@
         const width = 1080;
         const rowHeight = 112;
         const top = 390;
-        const height = top + entries.length * rowHeight + 130;
+        const extraNoteHeight = state.notes.trim() ? 150 : 0;
+        const height = top + entries.length * rowHeight + 130 + extraNoteHeight;
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
@@ -395,6 +425,17 @@
           context.fillText(name.length > 39 ? `${name.slice(0, 38)}…` : name, 285, y + 54);
         });
 
+        if (state.notes.trim()) {
+          const noteY = top + entries.length * rowHeight + 8;
+          context.fillStyle = "#52657e";
+          context.font = "650 23px system-ui, sans-serif";
+          context.fillText("GHI CHÚ", 104, noteY);
+          context.fillStyle = "#1c2d45";
+          context.font = "500 25px system-ui, sans-serif";
+          const note = state.notes.trim();
+          context.fillText(note.length > 66 ? `${note.slice(0, 65)}…` : note, 104, noteY + 38);
+        }
+
         context.fillStyle = "#64748b";
         context.font = "500 21px system-ui, sans-serif";
         context.fillText("Được tạo bằng Gooo HCM Planner", 104, height - 119);
@@ -416,6 +457,7 @@
       form.addEventListener("submit", (event) => event.preventDefault());
       destinationInput.addEventListener("input", save);
       dateInput.addEventListener("input", save);
+      notesInput.addEventListener("input", save);
       document.getElementById("addStop").addEventListener("click", () => {
         if (state.stops.length >= MAX_STOPS) return;
         state.stops.push({ time: "", place: "" });
